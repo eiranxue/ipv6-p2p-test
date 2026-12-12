@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>IPv6 P2P 直连空间 v3.0</title>
+  <title>IPv6 P2P 直连空间 v3.1</title>
   <style>
     :root {
       --bg-base: #f3f7fc;
@@ -1476,9 +1476,9 @@
         <div>
           <div class="brand-title">
             <h1>IPv6 P2P 直连空间</h1>
-            <span id="versionBadge" class="pill pill-blue" style="font-family:var(--mono); font-size:0.72rem; padding:3px 9px;">v3.0</span>
+            <span id="versionBadge" class="pill pill-blue" style="font-family:var(--mono); font-size:0.72rem; padding:3px 9px;">v3.1</span>
           </div>
-          <div class="brand-sub">去中心化好友 · 打开即自动 IPv6 打洞直连 · 零中继</div>
+          <div class="brand-sub">公私钥防冒充验签 · 信令端到端加密 · 打开即 IPv6 直连</div>
         </div>
       </div>
 
@@ -1815,7 +1815,7 @@ stun:stun.nextcloud.com:443</textarea>
     </section>
 
     <footer class="foot">
-      IPv6 P2P 直连空间 v3.0 · 去中心化账号与好友 · 纯 WebRTC DataChannel 端到端直连（零 TURN 中继）
+      IPv6 P2P 直连空间 v3.1 · ECDSA-P256 公私钥防冒充验签 · ECDH/AES-256 加密信令 · 纯 WebRTC 直连（零 TURN）
     </footer>
   </div>
 
@@ -1829,15 +1829,20 @@ stun:stun.nextcloud.com:443</textarea>
         <button id="btnCloseProfile" class="btn-ghost btn-icon" type="button">✕</button>
       </div>
 
-      <div style="display:flex; align-items:center; gap:14px; padding:12px; background:#f8fafc; border-radius:14px; border:1px solid var(--border); margin-bottom:14px;">
+      <div style="display:flex; align-items:center; gap:14px; padding:12px; background:#f8fafc; border-radius:14px; border:1px solid var(--border); margin-bottom:10px;">
         <div id="modalAvatarPreview" class="avatar lg">我</div>
         <div style="min-width:0; flex:1;">
-          <div style="font-size:0.76rem; color:var(--muted);">我的永久账号 ID（保存在当前浏览器）</div>
+          <div style="font-size:0.76rem; color:var(--muted);">我的永久账号 ID（由本机公钥哈希生成）</div>
           <div style="display:flex; align-items:center; gap:8px; margin-top:2px;">
-            <span id="modalProfileId" style="font-family:var(--mono); font-size:0.96rem; font-weight:800; color:#0369a1;">u_--------</span>
+            <span id="modalProfileId" style="font-family:var(--mono); font-size:0.94rem; font-weight:800; color:#0369a1;">u_--------</span>
             <button id="btnModalCopyId" class="btn-ghost btn-sm" type="button" style="padding:3px 8px; font-size:0.72rem;">复制</button>
           </div>
         </div>
+      </div>
+
+      <div id="modalCryptoBox" class="callout callout-ok" style="margin-bottom:12px; font-size:0.77rem;">
+        <div style="font-weight:700;">🛡️ ECDSA-P256 防冒充验签 + ECDH/AES-256 信令加密已启用</div>
+        <div style="font-family:var(--mono); margin-top:2px;">指纹：<span id="modalFingerprint">计算中...</span>（私钥仅保存在本机）</div>
       </div>
 
       <div style="margin-bottom:12px;">
@@ -1896,12 +1901,13 @@ stun:stun.nextcloud.com:443</textarea>
       </div>
 
       <div class="callout callout-info" style="margin-bottom:12px;">
-        直接输入对方的 <b>账号 ID</b>（如 <code>u_a8k2p9x1</code>），或者直接粘贴对方发来的<b>加好友链接</b>即可自动识别。
+        推荐直接粘贴对方发来的<b>加好友链接</b>（内含公钥，自动锁定防冒充）；也可仅输入对方<b>账号 ID</b>（首次握手时将自动校验证书并锁定公钥）。
       </div>
 
       <div style="margin-bottom:12px;">
         <label class="field-label" for="inputAddFriendId">好友账号 ID 或邀请链接</label>
-        <input id="inputAddFriendId" type="text" placeholder="粘贴 u_xxxx 或 https://.../?add=..." />
+        <input id="inputAddFriendId" type="text" placeholder="粘贴 https://.../?add=...&pk=... 或 u_xxxx" />
+        <div id="addFriendPkHint" style="margin-top:5px; font-size:0.74rem; color:#059669; display:none;"></div>
       </div>
 
       <div style="margin-bottom:12px;">
@@ -1937,6 +1943,10 @@ stun:stun.nextcloud.com:443</textarea>
       <div style="margin-bottom:12px;">
         <label class="field-label" for="inputEditFriendName">修改备注名</label>
         <input id="inputEditFriendName" type="text" maxlength="24" />
+      </div>
+
+      <div id="editFriendCryptoInfo" class="callout callout-ok" style="margin-bottom:12px; font-size:0.76rem;">
+        公钥指纹：<span id="editFriendFingerprint" style="font-family:var(--mono); font-weight:700;">尚未锁定</span>
       </div>
 
       <div class="switch-row">
@@ -2013,6 +2023,15 @@ stun:stun.nextcloud.com:443</textarea>
     // 全局运行状态
     const app = {
       profile: null,
+      crypto: {
+        available: Boolean(window.crypto && window.crypto.subtle),
+        signPrivKey: null,
+        encPrivKey: null,
+        pk: '',
+        fingerprint: ''
+      },
+      seenNonces: new Set(),
+      pendingAddPk: '',
       friends: [],
       chats: {},          // friendId -> [{ id, who: 'me'|'peer'|'sys', text, ts, kind, imgData, fileName, fileSize, fileUrl, tone }]
       peers: new Map(),   // friendId -> PeerSession
@@ -2280,6 +2299,237 @@ stun:stun.nextcloud.com:443</textarea>
     }
 
     // =========================================================================
+    // Web Crypto 非对称密码层：ECDSA-P256 防冒充验签 + ECDH/AES-256-GCM 加密信令
+    // =========================================================================
+    function bytesToHex(bytes) {
+      return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    function parsePubKeyBundle(pk) {
+      if (typeof pk !== 'string') return null;
+      const parts = pk.trim().split('.');
+      if (parts.length !== 4 || parts.some((p) => !/^[A-Za-z0-9\-_]{32,64}$/.test(p))) return null;
+      const [sx, sy, ex, ey] = parts;
+      return {
+        signCoord: `${sx}.${sy}`,
+        signJwk: { kty: 'EC', crv: 'P-256', x: sx, y: sy, ext: true },
+        encJwk: { kty: 'EC', crv: 'P-256', x: ex, y: ey, ext: true }
+      };
+    }
+
+    async function sha256Hex(str) {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+      return bytesToHex(new Uint8Array(buf));
+    }
+
+    async function deriveIdFromPk(pk) {
+      const parsed = parsePubKeyBundle(pk);
+      if (!parsed) return '';
+      const hex = await sha256Hex(parsed.signCoord);
+      return 'u_' + hex.slice(0, 12);
+    }
+
+    async function computeFingerprint(pk) {
+      const parsed = parsePubKeyBundle(pk);
+      if (!parsed) return '未锁定公钥';
+      const hex = (await sha256Hex(pk)).toUpperCase();
+      return `${hex.slice(0, 4)}·${hex.slice(4, 8)}·${hex.slice(8, 12)}·${hex.slice(12, 16)}`;
+    }
+
+    async function generateCryptoIdentity() {
+      const signPair = await crypto.subtle.generateKey(
+        { name: 'ECDSA', namedCurve: 'P-256' },
+        true,
+        ['sign', 'verify']
+      );
+      const encPair = await crypto.subtle.generateKey(
+        { name: 'ECDH', namedCurve: 'P-256' },
+        true,
+        ['deriveKey']
+      );
+      const signPriv = await crypto.subtle.exportKey('jwk', signPair.privateKey);
+      const encPriv = await crypto.subtle.exportKey('jwk', encPair.privateKey);
+      const pk = `${signPriv.x}.${signPriv.y}.${encPriv.x}.${encPriv.y}`;
+      const id = await deriveIdFromPk(pk);
+      return {
+        id,
+        pk,
+        keys: {
+          signPriv: { x: signPriv.x, y: signPriv.y, d: signPriv.d },
+          encPriv: { x: encPriv.x, y: encPriv.y, d: encPriv.d }
+        }
+      };
+    }
+
+    async function hydrateCryptoFromProfile() {
+      if (!app.crypto.available) {
+        log('当前环境不支持 Web Crypto（需 HTTPS 或 localhost），将以兼容模式运行。', 'warn');
+        return false;
+      }
+      let upgraded = false;
+      const hasValidKeys = Boolean(
+        app.profile.keys &&
+        app.profile.keys.signPriv && app.profile.keys.signPriv.d &&
+        app.profile.keys.encPriv && app.profile.keys.encPriv.d
+      );
+
+      if (!hasValidKeys) {
+        const gen = await generateCryptoIdentity();
+        app.profile.id = gen.id;
+        app.profile.pk = gen.pk;
+        app.profile.keys = gen.keys;
+        upgraded = true;
+      }
+
+      const sp = app.profile.keys.signPriv;
+      const ep = app.profile.keys.encPriv;
+      const signJwk = { kty: 'EC', crv: 'P-256', x: sp.x, y: sp.y, d: sp.d, ext: true };
+      const encJwk = { kty: 'EC', crv: 'P-256', x: ep.x, y: ep.y, d: ep.d, ext: true };
+      const pk = `${sp.x}.${sp.y}.${ep.x}.${ep.y}`;
+      const derivedId = await deriveIdFromPk(pk);
+
+      app.profile.pk = pk;
+      app.profile.id = derivedId;
+      app.crypto.pk = pk;
+      app.crypto.signPrivKey = await crypto.subtle.importKey(
+        'jwk', signJwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']
+      );
+      app.crypto.encPrivKey = await crypto.subtle.importKey(
+        'jwk', encJwk, { name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveKey']
+      );
+      app.crypto.fingerprint = await computeFingerprint(pk);
+      localStorage.setItem(STORAGE_KEYS.profile, JSON.stringify(app.profile));
+      return upgraded;
+    }
+
+    function canonicalEnvelopeString(env) {
+      return JSON.stringify([
+        env.v || 31,
+        env.type || '',
+        env.from || '',
+        env.to || '',
+        env.ts || 0,
+        env.nonce || '',
+        env.callId || '',
+        env.encCode || env.code || '',
+        env.fromName || ''
+      ]);
+    }
+
+    async function signEnvelope(env) {
+      if (!app.crypto.available || !app.crypto.signPrivKey) return env;
+      const data = new TextEncoder().encode(canonicalEnvelopeString(env));
+      const sigBuf = await crypto.subtle.sign(
+        { name: 'ECDSA', hash: 'SHA-256' },
+        app.crypto.signPrivKey,
+        data
+      );
+      env.sig = bytesToBase64Url(new Uint8Array(sigBuf));
+      return env;
+    }
+
+    async function verifyIncomingEnvelope(msg, fromId, friend) {
+      // 1. 基础防重放校验（时间戳窗口 ±90 秒 + Nonce 去重）
+      if (msg.ts && Math.abs(Date.now() - Number(msg.ts)) > 90000) {
+        return { ok: false, reason: '信令时间戳过期（超过 90 秒）' };
+      }
+      if (msg.nonce) {
+        const nk = `${fromId}:${msg.nonce}`;
+        if (app.seenNonces.has(nk)) {
+          return { ok: false, reason: '拦截到重放信令 (重复 Nonce)' };
+        }
+        app.seenNonces.add(nk);
+        if (app.seenNonces.size > 600) {
+          const first = app.seenNonces.values().next().value;
+          app.seenNonces.delete(first);
+        }
+      }
+
+      if (!app.crypto.available) return { ok: true, verified: false };
+
+      // 2. 必须携带公钥与数字签名
+      if (!msg.pk || !msg.sig) {
+        return { ok: false, reason: '缺少公钥或数字签名（拒绝未签名信令）' };
+      }
+      const parsed = parsePubKeyBundle(msg.pk);
+      if (!parsed) {
+        return { ok: false, reason: '公钥格式非法' };
+      }
+
+      // 3. 自认证账号 ID 核验：SHA-256(公钥) 必须严格等于声明的 fromId
+      const expectedId = await deriveIdFromPk(msg.pk);
+      if (expectedId !== fromId) {
+        return { ok: false, reason: `公钥哈希 (${expectedId}) 与声称 ID (${fromId}) 不匹配，疑似冒充攻击` };
+      }
+
+      // 4. 好友公钥锁定（TOFU Pinning）核验：绝不允许已绑定好友中途换公钥
+      if (friend && friend.pk && friend.pk !== msg.pk) {
+        return { ok: false, reason: `好友「${friend.name}」的公钥与本地锁定公钥不一致，疑似中间人/冒充攻击` };
+      }
+
+      // 5. ECDSA-P256 数学验签
+      try {
+        const pubKey = await crypto.subtle.importKey(
+          'jwk', parsed.signJwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']
+        );
+        const sigBytes = base64UrlToBytes(msg.sig);
+        const data = new TextEncoder().encode(canonicalEnvelopeString(msg));
+        const valid = await crypto.subtle.verify(
+          { name: 'ECDSA', hash: 'SHA-256' },
+          pubKey,
+          sigBytes,
+          data
+        );
+        if (!valid) return { ok: false, reason: 'ECDSA 数字签名验证失败（信令被篡改或伪造）' };
+      } catch (err) {
+        return { ok: false, reason: '验签异常：' + err.message };
+      }
+
+      return { ok: true, verified: true, pk: msg.pk };
+    }
+
+    async function deriveSharedAesKey(peerPk) {
+      const parsed = parsePubKeyBundle(peerPk);
+      if (!parsed || !app.crypto.encPrivKey) return null;
+      const peerEncPub = await crypto.subtle.importKey(
+        'jwk', parsed.encJwk, { name: 'ECDH', namedCurve: 'P-256' }, false, []
+      );
+      return crypto.subtle.deriveKey(
+        { name: 'ECDH', public: peerEncPub },
+        app.crypto.encPrivKey,
+        { name: 'AES-GCM', length: 256 },
+        false,
+        ['encrypt', 'decrypt']
+      );
+    }
+
+    async function encryptSignalTextForPeer(plainText, peerPk) {
+      if (!app.crypto.available || !peerPk) return null;
+      const aesKey = await deriveSharedAesKey(peerPk);
+      if (!aesKey) return null;
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const cipherBuf = await crypto.subtle.encrypt(
+        { name: 'AES-GCM', iv },
+        aesKey,
+        new TextEncoder().encode(plainText)
+      );
+      return `E1:${bytesToBase64Url(iv)}.${bytesToBase64Url(new Uint8Array(cipherBuf))}`;
+    }
+
+    async function decryptSignalTextFromPeer(encStr, peerPk) {
+      if (!encStr || !encStr.startsWith('E1:')) throw new Error('加密信令格式无效');
+      const [ivB64, ctB64] = encStr.slice(3).split('.');
+      const aesKey = await deriveSharedAesKey(peerPk);
+      if (!aesKey) throw new Error('无法协商 ECDH 解密密钥');
+      const plainBuf = await crypto.subtle.decrypt(
+        { name: 'AES-GCM', iv: base64UrlToBytes(ivB64) },
+        aesKey,
+        base64UrlToBytes(ctB64)
+      );
+      return new TextDecoder().decode(plainBuf);
+    }
+
+    // =========================================================================
     // 持久化：个人账号、好友列表、本地聊天记录
     // =========================================================================
     function saveProfile() {
@@ -2290,8 +2540,8 @@ stun:stun.nextcloud.com:443</textarea>
     function saveFriends() {
       const clean = app.friends
         .filter((f) => !f.isTemp)
-        .map(({ id, name, color, trusted, addedAt, lastMsgText, lastMsgTs, unread }) => ({
-          id, name, color, trusted, addedAt, lastMsgText: lastMsgText || '', lastMsgTs: lastMsgTs || 0, unread: unread || 0
+        .map(({ id, name, color, trusted, pk, fingerprint, addedAt, lastMsgText, lastMsgTs, unread }) => ({
+          id, name, color, trusted, pk: pk || '', fingerprint: fingerprint || '', addedAt, lastMsgText: lastMsgText || '', lastMsgTs: lastMsgTs || 0, unread: unread || 0
         }));
       localStorage.setItem(STORAGE_KEYS.friends, JSON.stringify(clean));
     }
@@ -2363,6 +2613,8 @@ stun:stun.nextcloud.com:443</textarea>
           name: (name || '').trim() || cleanId,
           color: opts.color !== undefined ? opts.color : hashColorIndex(cleanId),
           trusted: opts.trusted !== undefined ? opts.trusted : true,
+          pk: opts.pk || '',
+          fingerprint: opts.fingerprint || '',
           isTemp: Boolean(opts.isTemp),
           addedAt: Date.now(),
           online: Boolean(opts.online),
@@ -2377,11 +2629,23 @@ stun:stun.nextcloud.com:443</textarea>
         if (name && (f.name === f.id || opts.forceName)) {
           f.name = name.trim();
         }
+        if (opts.pk && !f.pk) {
+          f.pk = opts.pk;
+          if (opts.fingerprint) f.fingerprint = opts.fingerprint;
+        }
         if (opts.online) {
           f.online = true;
           f.lastSeen = Date.now();
         }
         saveFriends();
+      }
+      if (f.pk && !f.fingerprint && app.crypto.available) {
+        computeFingerprint(f.pk).then((fp) => {
+          f.fingerprint = fp;
+          saveFriends();
+          renderFriendList();
+          if (app.activeFriendId === f.id) renderActiveChatHeader();
+        }).catch(() => {});
       }
       renderFriendList();
       return f;
@@ -2389,28 +2653,37 @@ stun:stun.nextcloud.com:443</textarea>
 
     function getMyInviteUrl() {
       if (location.protocol === 'file:') return app.profile.id;
-      return `${location.origin}${location.pathname}?add=${encodeURIComponent(app.profile.id)}&name=${encodeURIComponent(app.profile.name)}`;
+      const pkPart = app.crypto.pk ? `&pk=${encodeURIComponent(app.crypto.pk)}` : '';
+      return `${location.origin}${location.pathname}?add=${encodeURIComponent(app.profile.id)}${pkPart}&name=${encodeURIComponent(app.profile.name)}`;
     }
 
     // =========================================================================
-    // 个人信令收件箱（基于 ntfy.sh，去中心化无后端）
+    // 个人信令收件箱（基于 ntfy.sh，去中心化无后端 + ECDSA 验签 + AES 加密）
     // =========================================================================
     function getInboxTopic(userId) {
       return 'ipv6p2p_inbox_v3_' + sanitizeId(userId);
     }
 
     async function sendToInbox(targetId, payload) {
-      const topic = getInboxTopic(targetId);
-      const body = JSON.stringify({
+      const cleanTarget = sanitizeId(targetId);
+      const topic = getInboxTopic(cleanTarget);
+      const env = {
+        v: 31,
         ...payload,
         from: app.profile.id,
+        to: cleanTarget,
         fromName: app.profile.name,
         fromColor: app.profile.color,
-        ts: Date.now()
-      });
+        ts: Date.now(),
+        nonce: Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 6)
+      };
+      if (app.crypto.available && app.crypto.pk) {
+        env.pk = app.crypto.pk;
+        await signEnvelope(env);
+      }
       const res = await fetch(`https://ntfy.sh/${encodeURIComponent(topic)}`, {
         method: 'POST',
-        body
+        body: JSON.stringify(env)
       });
       if (!res.ok) throw new Error('ntfy.sh 发送失败 HTTP ' + res.status);
     }
@@ -2489,11 +2762,27 @@ stun:stun.nextcloud.com:443</textarea>
     async function handleInboxMessage(msg) {
       const fromId = sanitizeId(msg.from);
       if (!fromId) return;
+      if (msg.to && sanitizeId(msg.to) !== app.profile.id) return;
 
       const friend = getFriend(fromId);
+
+      // 安全核心：ECDSA-P256 防冒充验签 + 自认证 ID + 好友公钥锁定 + 防重放
+      const auth = await verifyIncomingEnvelope(msg, fromId, friend);
+      if (!auth.ok) {
+        log(`[安全拦截] 已丢弃来自 ${fromId} 的可疑信令 (${msg.type || '?'})：${auth.reason}`, 'err');
+        if (friend) showToast(`⚠️ 拦截到疑似冒充「${friend.name}」的无效信令`);
+        return;
+      }
+
       if (friend) {
         friend.online = true;
         friend.lastSeen = Date.now();
+        if (auth.pk && !friend.pk) {
+          friend.pk = auth.pk;
+          friend.fingerprint = await computeFingerprint(auth.pk);
+          log(`已自动校验并锁定好友「${friend.name}」的公钥指纹：${friend.fingerprint}`, 'ok');
+          saveFriends();
+        }
         if (msg.fromName && friend.name === friend.id) {
           friend.name = msg.fromName;
           saveFriends();
@@ -2501,7 +2790,7 @@ stun:stun.nextcloud.com:443</textarea>
       }
 
       if (msg.type === 'presence_ping') {
-        // 回复在线心跳
+        // 回复在线心跳（同样经过私钥签名）
         try { await sendToInbox(fromId, { type: 'presence_pong' }); } catch (_) {}
         if (friend) {
           renderFriendList();
@@ -2510,7 +2799,7 @@ stun:stun.nextcloud.com:443</textarea>
         }
       } else if (msg.type === 'presence_pong') {
         if (friend) {
-          log(`好友「${friend.name}」在线 (${fromId})`, 'v6');
+          log(`好友「${friend.name}」在线且验签通过 (${fromId})`, 'v6');
           renderFriendList();
           if (app.activeFriendId === fromId) renderActiveChatHeader();
           maybeAutoDialFriend(friend);
@@ -2521,21 +2810,24 @@ stun:stun.nextcloud.com:443</textarea>
           renderFriendList();
           maybeAutoDialFriend(friend);
         } else {
+          const fp = auth.pk ? await computeFingerprint(auth.pk) : '';
           app.incomingReqs.set(fromId, {
             from: fromId,
             name: msg.fromName || fromId,
             color: msg.fromColor !== undefined ? msg.fromColor : hashColorIndex(fromId),
+            pk: auth.pk || '',
+            fingerprint: fp,
             ts: Date.now()
           });
           renderIncomingReqs();
-          showToast(`收到好友请求：${msg.fromName || fromId}`);
-          log(`收到来自「${msg.fromName || fromId}」(${fromId}) 的好友申请`, 'v6');
+          showToast(`收到已验签好友请求：${msg.fromName || fromId}`);
+          log(`收到来自「${msg.fromName || fromId}」(${fromId}) 的已验签好友申请 (指纹 ${fp || '无'})`, 'v6');
         }
       } else if (msg.type === 'friend_ack') {
         if (friend) {
           friend.online = true;
           friend.lastSeen = Date.now();
-          showToast(`「${friend.name}」已同意好友并在线！`);
+          showToast(`「${friend.name}」已同意好友并验签在线！`);
           renderFriendList();
           maybeAutoDialFriend(friend);
         }
@@ -2732,7 +3024,8 @@ stun:stun.nextcloud.com:443</textarea>
         s.status = 'connected';
         if (f) { f.online = true; f.lastSeen = Date.now(); }
         log(`[${fname}] DataChannel 已打通（P2P 直连建立成功）！`, 'ok');
-        addChatMessage(friendId, { who: 'sys', tone: 'ok', text: '⚡ P2P 直连已打通，消息与文件均在设备间端到端直传' });
+        const secNote = (f && f.pk) ? '🛡️ 公私钥验签通过 · ' : '⚡ ';
+        addChatMessage(friendId, { who: 'sys', tone: 'ok', text: `${secNote}P2P 直连已打通，消息与文件均在设备间端到端直传` });
         updateSessionStats(friendId);
         setTimeout(() => sendPingOnce(friendId), 220);
 
@@ -2851,7 +3144,13 @@ stun:stun.nextcloud.com:443</textarea>
         if (customSignalFn) {
           await customSignalFn({ type: 'offer', callId: s.callId, code });
         } else {
-          await sendToInbox(friendId, { type: 'call_offer', callId: s.callId, code });
+          const encCode = (f && f.pk) ? await encryptSignalTextForPeer(code, f.pk) : null;
+          if (encCode) {
+            log(`[${fname}] Offer 已通过 ECDH + AES-256-GCM 端到端加密后发送。`, 'v6');
+            await sendToInbox(friendId, { type: 'call_offer', callId: s.callId, encCode });
+          } else {
+            await sendToInbox(friendId, { type: 'call_offer', callId: s.callId, code });
+          }
         }
         if (!isAuto) showToast(`已向「${fname}」发起 IPv6 打洞请求...`);
       } catch (err) {
@@ -2866,10 +3165,13 @@ stun:stun.nextcloud.com:443</textarea>
       if (!friend) {
         // 如果尚未加好友，记录请求；如果开启了自动接通或来自临时房间，先自动建立好友或弹出提醒
         if (!customReplyFn && !app.profile.autoAccept) {
+          const fp = msg.pk ? await computeFingerprint(msg.pk) : '';
           app.incomingReqs.set(fromId, {
             from: fromId,
             name: msg.fromName || fromId,
             color: msg.fromColor !== undefined ? msg.fromColor : hashColorIndex(fromId),
+            pk: msg.pk || '',
+            fingerprint: fp,
             ts: Date.now()
           });
           renderIncomingReqs();
@@ -2878,6 +3180,7 @@ stun:stun.nextcloud.com:443</textarea>
         }
         friend = ensureFriend(fromId, msg.fromName || fromId, {
           color: msg.fromColor,
+          pk: msg.pk || '',
           online: true,
           isTemp: Boolean(customReplyFn)
         });
@@ -2904,8 +3207,13 @@ stun:stun.nextcloud.com:443</textarea>
       }
 
       try {
-        log(`[${fname}] 收到打洞邀请，正在自动应答...`, 'v6');
-        const payload = msg.code ? await decodePayload(msg.code) : msg;
+        log(`[${fname}] 收到打洞邀请${msg.encCode ? '（AES-256 加密信令）' : ''}，正在自动应答...`, 'v6');
+        let rawCode = msg.code || '';
+        if (msg.encCode) {
+          const senderPk = friend.pk || msg.pk;
+          rawCode = await decryptSignalTextFromPeer(msg.encCode, senderPk);
+        }
+        const payload = rawCode ? await decodePayload(rawCode) : msg;
         const policy = payload.policy || $('ipPolicy').value;
         if (policy !== $('ipPolicy').value) {
           $('ipPolicy').value = policy;
@@ -2933,7 +3241,14 @@ stun:stun.nextcloud.com:443</textarea>
         if (customReplyFn) {
           await customReplyFn({ type: 'answer', callId: s.callId, code });
         } else {
-          await sendToInbox(fromId, { type: 'call_answer', callId: s.callId, code });
+          const targetPk = friend.pk || msg.pk;
+          const encCode = targetPk ? await encryptSignalTextForPeer(code, targetPk) : null;
+          if (encCode) {
+            log(`[${fname}] Answer 已通过 ECDH + AES-256-GCM 加密后回传。`, 'v6');
+            await sendToInbox(fromId, { type: 'call_answer', callId: s.callId, encCode });
+          } else {
+            await sendToInbox(fromId, { type: 'call_answer', callId: s.callId, code });
+          }
         }
       } catch (err) {
         log(`[${fname}] 处理打洞邀请失败：${err.message}`, 'err');
@@ -2948,8 +3263,13 @@ stun:stun.nextcloud.com:443</textarea>
       const fname = f ? f.name : fromId;
 
       try {
-        log(`[${fname}] 收到对端 Answer，开始双向 UDP 打洞！`, 'v6');
-        const payload = msg.code ? await decodePayload(msg.code) : msg;
+        log(`[${fname}] 收到对端 Answer${msg.encCode ? '（AES-256 加密信令）' : ''}，开始双向 UDP 打洞！`, 'v6');
+        let rawCode = msg.code || '';
+        if (msg.encCode) {
+          const senderPk = (f && f.pk) || msg.pk;
+          rawCode = await decryptSignalTextFromPeer(msg.encCode, senderPk);
+        }
+        const payload = rawCode ? await decodePayload(rawCode) : msg;
         const policy = $('ipPolicy').value;
         const remoteFiltered = filterSdpByPolicy(payload.sdp, policy);
         recordRemoteCandidates(s, remoteFiltered.sdp, fname);
@@ -3395,7 +3715,8 @@ stun:stun.nextcloud.com:443</textarea>
         div.className = 'req-card';
         div.innerHTML = `
           <div style="font-weight:700; color:#0f172a; margin-bottom:4px;">👋 好友请求：${escapeHtml(req.name)}</div>
-          <div style="font-family:var(--mono); font-size:0.72rem; color:#475569; margin-bottom:8px;">ID: ${escapeHtml(req.from)}</div>
+          <div style="font-family:var(--mono); font-size:0.72rem; color:#475569; margin-bottom:4px;">ID: ${escapeHtml(req.from)}</div>
+          ${req.fingerprint ? `<div style="font-family:var(--mono); font-size:0.7rem; color:#059669; margin-bottom:8px;">🛡️ 已验签 · 指纹 ${escapeHtml(req.fingerprint)}</div>` : '<div style="margin-bottom:6px;"></div>'}
           <div class="btn-row">
             <button class="btn-emerald btn-sm" data-accept="${escapeHtml(req.from)}" type="button">同意并加好友</button>
             <button class="btn-ghost btn-sm" data-ignore="${escapeHtml(req.from)}" type="button">忽略</button>
@@ -3403,7 +3724,7 @@ stun:stun.nextcloud.com:443</textarea>
         `;
         div.querySelector('[data-accept]').onclick = async () => {
           app.incomingReqs.delete(req.from);
-          const f = ensureFriend(req.from, req.name, { color: req.color, online: true, trusted: true });
+          const f = ensureFriend(req.from, req.name, { color: req.color, pk: req.pk || '', fingerprint: req.fingerprint || '', online: true, trusted: true });
           renderIncomingReqs();
           try { await sendToInbox(req.from, { type: 'friend_ack' }); } catch (_) {}
           if (f) {
@@ -3495,7 +3816,7 @@ stun:stun.nextcloud.com:443</textarea>
           </div>
           <div class="friend-body">
             <div class="friend-row-top">
-              <span class="friend-name">${escapeHtml(f.name)}${f.isTemp ? ' <span style="font-size:0.68rem;color:#0284c7;font-weight:600;">[临时]</span>' : ''}</span>
+              <span class="friend-name">${escapeHtml(f.name)}${f.pk ? ' <span title="已锁定公钥，防冒充验签" style="font-size:0.74rem;">🛡️</span>' : ''}${f.isTemp ? ' <span style="font-size:0.68rem;color:#0284c7;font-weight:600;">[临时]</span>' : ''}</span>
               <span class="friend-time">${shortTime(f.lastMsgTs)}</span>
             </div>
             <div class="friend-row-bot">
@@ -3544,7 +3865,9 @@ stun:stun.nextcloud.com:443</textarea>
       $('chatPeerAvatar').childNodes[0].textContent = avatarLetter(f.name);
       $('chatPeerDot').className = 'avatar-dot ' + (isConn ? 'connected' : (isConnecting ? 'connecting' : (f.online ? 'online' : '')));
       $('chatPeerName').textContent = f.name;
-      $('chatPeerSub').textContent = f.isTemp ? '临时房间 P2P 会话' : `ID: ${f.id}${f.trusted ? ' · 自动直连' : ''}`;
+      $('chatPeerSub').textContent = f.isTemp
+        ? '临时房间 P2P 会话'
+        : `ID: ${f.id}${f.pk ? ' · 🛡️ 公钥已锁定' : ' · 待首次验签'}${f.trusted ? ' · 自动直连' : ''}`;
 
       if (isConn) {
         const fam = s.linkFamily === 'ipv6' ? 'IPv6 直连' : (s.linkFamily === 'ipv4' ? 'IPv4 直连' : 'P2P 直连');
@@ -4053,6 +4376,13 @@ stun:stun.nextcloud.com:443</textarea>
       selectedProfileColor = p.color || 0;
       $('profileModalTitle').textContent = isWelcome ? '欢迎！设置你的 P2P 身份' : '我的 P2P 身份名片';
       $('modalProfileId').textContent = p.id;
+      if (app.crypto.available && app.crypto.fingerprint) {
+        $('modalCryptoBox').className = 'callout callout-ok';
+        $('modalFingerprint').textContent = app.crypto.fingerprint;
+      } else {
+        $('modalCryptoBox').className = 'callout callout-warn';
+        $('modalFingerprint').textContent = '非 HTTPS 环境未启用 Web Crypto';
+      }
       $('inputNickname').value = p.name;
       $('chkAutoAccept').checked = p.autoAccept !== false;
       $('chkAutoDial').checked = p.autoDial !== false;
@@ -4085,12 +4415,26 @@ stun:stun.nextcloud.com:443</textarea>
       preview.textContent = avatarLetter($('inputNickname').value || app.profile.name);
     }
 
-    function openAddFriendModal(prefillId = '', prefillName = '') {
+    function openAddFriendModal(prefillId = '', prefillName = '', prefillPk = '') {
       $('inputAddFriendId').value = prefillId;
       $('inputAddFriendName').value = prefillName;
       $('chkAddTrusted').checked = true;
+      app.pendingAddPk = prefillPk || '';
+      updateAddFriendPkHint(app.pendingAddPk);
       $('modalAddFriend').classList.remove('hidden');
       setTimeout(() => $('inputAddFriendId').focus(), 60);
+    }
+
+    async function updateAddFriendPkHint(pk) {
+      const hint = $('addFriendPkHint');
+      if (pk && parsePubKeyBundle(pk)) {
+        const fp = app.crypto.available ? await computeFingerprint(pk) : '已提取';
+        hint.textContent = `🛡️ 已识别好友公钥（指纹 ${fp}），添加后自动防冒充验签 + 加密信令`;
+        hint.style.display = 'block';
+      } else {
+        hint.textContent = '';
+        hint.style.display = 'none';
+      }
     }
 
     function parseFriendInput(raw) {
@@ -4100,11 +4444,12 @@ stun:stun.nextcloud.com:443</textarea>
           const url = new URL(trimmed.startsWith('http') ? trimmed : ('https://x/' + trimmed.replace(/^\/+/, '')));
           return {
             id: sanitizeId(url.searchParams.get('add') || ''),
-            name: (url.searchParams.get('name') || '').trim()
+            name: (url.searchParams.get('name') || '').trim(),
+            pk: (url.searchParams.get('pk') || '').trim()
           };
         }
       } catch (_) {}
-      return { id: sanitizeId(trimmed), name: '' };
+      return { id: sanitizeId(trimmed), name: '', pk: '' };
     }
 
     function openFriendOptModal() {
@@ -4112,6 +4457,13 @@ stun:stun.nextcloud.com:443</textarea>
       if (!f) return;
       $('inputEditFriendName').value = f.name;
       $('chkEditFriendTrusted').checked = Boolean(f.trusted);
+      if (f.pk) {
+        $('editFriendCryptoInfo').className = 'callout callout-ok';
+        $('editFriendFingerprint').textContent = f.fingerprint || '已锁定公钥';
+      } else {
+        $('editFriendCryptoInfo').className = 'callout callout-warn';
+        $('editFriendFingerprint').textContent = '尚未锁定（首次收到对方签名消息时自动锁定）';
+      }
       $('modalFriendOpt').classList.remove('hidden');
     }
 
@@ -4158,12 +4510,13 @@ stun:stun.nextcloud.com:443</textarea>
         if (!data || !data.profile || !data.profile.id) throw new Error('备份码内容无效');
         app.profile = data.profile;
         app.friends = Array.isArray(data.friends) ? data.friends : [];
+        await hydrateCryptoFromProfile();
         saveProfile();
         saveFriends();
         $('modalProfile').classList.add('hidden');
         connectPersonalInbox();
         renderFriendList();
-        showToast(`已恢复账号「${app.profile.name}」与 ${app.friends.length} 位好友`);
+        showToast(`已恢复加密身份「${app.profile.name}」与 ${app.friends.length} 位好友`);
       } catch (err) {
         showToast('恢复失败：' + err.message);
       }
@@ -4182,20 +4535,45 @@ stun:stun.nextcloud.com:443</textarea>
       if (parsed.name && !$('inputAddFriendName').value.trim()) {
         $('inputAddFriendName').value = parsed.name;
       }
+      if (parsed.pk) {
+        app.pendingAddPk = parsed.pk;
+        updateAddFriendPkHint(parsed.pk);
+      } else if (!$('inputAddFriendId').value.includes('add=')) {
+        app.pendingAddPk = '';
+        updateAddFriendPkHint('');
+      }
     };
 
     $('btnConfirmAddFriend').onclick = async () => {
       const parsed = parseFriendInput($('inputAddFriendId').value);
       if (!parsed.id || parsed.id.length < 4) { showToast('请输入有效的账号 ID 或邀请链接'); return; }
       if (parsed.id === app.profile.id) { showToast('不能添加当前浏览器自己哦，请用另一台设备打开'); return; }
+
+      const pk = parsed.pk || app.pendingAddPk || '';
+      if (pk && app.crypto.available) {
+        const derived = await deriveIdFromPk(pk);
+        if (!derived || derived !== parsed.id) {
+          showToast('⚠️ 邀请链接中的公钥与账号 ID 不匹配，可能被篡改！');
+          log(`[安全拦截] 拒绝添加公钥与 ID 不匹配的邀请链接 (${parsed.id} != ${derived})`, 'err');
+          return;
+        }
+      }
+
       const name = $('inputAddFriendName').value.trim() || parsed.name || parsed.id;
       const trusted = $('chkAddTrusted').checked;
+      const fp = (pk && app.crypto.available) ? await computeFingerprint(pk) : '';
 
-      const f = ensureFriend(parsed.id, name, { trusted, forceName: Boolean($('inputAddFriendName').value.trim()) });
+      const f = ensureFriend(parsed.id, name, {
+        trusted,
+        pk,
+        fingerprint: fp,
+        forceName: Boolean($('inputAddFriendName').value.trim())
+      });
+      app.pendingAddPk = '';
       $('modalAddFriend').classList.add('hidden');
       if (f) {
         selectFriend(f.id);
-        showToast(`已添加好友「${f.name}」，正在发送问候并探测在线...`);
+        showToast(pk ? `已锁定公钥并添加好友「${f.name}」` : `已添加好友「${f.name}」，正在发送签名问候...`);
         try {
           await sendToInbox(f.id, { type: 'friend_req' });
           await sendToInbox(f.id, { type: 'presence_ping' });
@@ -4380,33 +4758,46 @@ stun:stun.nextcloud.com:443</textarea>
     });
 
     // =========================================================================
-    // 启动初始化
+    // 启动初始化（异步初始化 Web Crypto 密钥后再上线收件箱）
     // =========================================================================
-    const isFirstRun = loadStorage();
-    renderProfileUI();
-    renderFriendList();
-    $('roomIdInput').value = generateRandomRoom();
+    (async function bootstrap() {
+      const isFirstRun = loadStorage();
+      const upgraded = await hydrateCryptoFromProfile();
+      renderProfileUI();
+      renderFriendList();
+      $('roomIdInput').value = generateRandomRoom();
 
-    log('IPv6 P2P 直连空间 v3.0 已启动。');
-    checkPublicEnv();
-    connectPersonalInbox();
+      if (app.crypto.available) {
+        log(`IPv6 P2P 直连空间 v3.1 已启动 · ECDSA-P256 验签与 ECDH/AES-256 信令加密就绪（指纹 ${app.crypto.fingerprint}）。`, 'ok');
+        if (upgraded && !isFirstRun) {
+          log('已自动将旧版身份升级为 v3.1 公私钥防冒充身份（账号 ID 已绑定公钥哈希，请重新分享一次加好友链接）。', 'warn');
+          showToast('已升级为 v3.1 公私钥防冒充身份！');
+        }
+      } else {
+        log('IPv6 P2P 直连空间 v3.1 已启动（当前非安全上下文，未启用 Web Crypto）。', 'warn');
+      }
 
-    // 处理 URL 邀请参数 (?add=u_xxx&name=xxx 或 ?room=xxx)
-    const params = new URLSearchParams(location.search);
-    const addParam = sanitizeId(params.get('add') || '');
-    const addNameParam = (params.get('name') || '').trim();
-    const roomParam = sanitizeId(params.get('room') || '');
+      checkPublicEnv();
+      connectPersonalInbox();
 
-    if (addParam && addParam !== app.profile.id) {
-      openAddFriendModal(addParam, addNameParam);
-    } else if (roomParam) {
-      $('roomIdInput').value = roomParam;
-      switchMainView('room');
-    } else if (isFirstRun) {
-      openProfileModal(true);
-    } else if (app.friends.length > 0 && window.innerWidth > 820) {
-      selectFriend(app.friends[0].id);
-    }
+      // 处理 URL 邀请参数 (?add=u_xxx&pk=...&name=xxx 或 ?room=xxx)
+      const params = new URLSearchParams(location.search);
+      const addParam = sanitizeId(params.get('add') || '');
+      const addNameParam = (params.get('name') || '').trim();
+      const addPkParam = (params.get('pk') || '').trim();
+      const roomParam = sanitizeId(params.get('room') || '');
+
+      if (addParam && addParam !== app.profile.id) {
+        openAddFriendModal(addParam, addNameParam, addPkParam);
+      } else if (roomParam) {
+        $('roomIdInput').value = roomParam;
+        switchMainView('room');
+      } else if (isFirstRun) {
+        openProfileModal(true);
+      } else if (app.friends.length > 0 && window.innerWidth > 820) {
+        selectFriend(app.friends[0].id);
+      }
+    })();
   })();
   </script>
 </body>
