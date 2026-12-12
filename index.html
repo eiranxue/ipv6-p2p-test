@@ -2,282 +2,707 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>IPv6 P2P 打洞直连测试</title>
   <style>
     :root {
-      --bg: #0b1020;
-      --bg-soft: #11182d;
-      --card: #151e36;
-      --card-2: #1b2745;
-      --border: #263559;
-      --text: #e6eefc;
-      --muted: #8ea1c7;
-      --accent: #38bdf8;
-      --accent-2: #6366f1;
-      --green: #22c55e;
-      --yellow: #f59e0b;
-      --red: #ef4444;
-      --radius: 14px;
-      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --bg-base: #060913;
+      --bg-elevated: rgba(15, 23, 42, 0.72);
+      --bg-glass: rgba(17, 25, 45, 0.68);
+      --bg-input: rgba(7, 11, 23, 0.85);
+      --border: rgba(148, 163, 184, 0.14);
+      --border-strong: rgba(148, 163, 184, 0.25);
+      --border-glow: rgba(56, 189, 248, 0.4);
+      --text: #f1f5f9;
+      --text-soft: #cbd5e1;
+      --muted: #8b9bb8;
+      --cyan: #38bdf8;
+      --indigo: #818cf8;
+      --emerald: #10b981;
+      --emerald-soft: #34d399;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --mono: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
     }
 
-    * { box-sizing: border-box; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
     html, body {
       margin: 0;
       padding: 0;
-      background: radial-gradient(circle at top left, #132145 0%, var(--bg) 48%, #070b16 100%);
-      color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
-      line-height: 1.5;
       min-height: 100vh;
+      background-color: var(--bg-base);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.55;
+      overflow-x: hidden;
+    }
+
+    /* 背景极光 + 微网格层 */
+    .bg-aurora {
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      background:
+        radial-gradient(ellipse 68% 45% at 12% -5%, rgba(14, 165, 233, 0.22), transparent 62%),
+        radial-gradient(ellipse 60% 42% at 88% 4%, rgba(99, 102, 241, 0.20), transparent 62%),
+        radial-gradient(ellipse 50% 40% at 50% 105%, rgba(16, 185, 129, 0.10), transparent 60%),
+        linear-gradient(180deg, #060913 0%, #080d1c 55%, #050811 100%);
+      transition: filter 0.6s ease;
+    }
+
+    .bg-grid {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background-image: radial-gradient(rgba(148, 163, 184, 0.14) 1px, transparent 1px);
+      background-size: 26px 26px;
+      mask-image: linear-gradient(180deg, rgba(0,0,0,0.75) 0%, rgba(0,0,0,0.15) 75%, transparent 100%);
+      -webkit-mask-image: linear-gradient(180deg, rgba(0,0,0,0.75) 0%, rgba(0,0,0,0.15) 75%, transparent 100%);
+      pointer-events: none;
     }
 
     .container {
-      max-width: 1060px;
+      max-width: 1080px;
       margin: 0 auto;
-      padding: 18px 14px 48px;
+      padding: 24px 16px 64px;
     }
 
-    header {
+    /* 顶部 Hero 栏 */
+    header.hero {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 18px;
+      gap: 16px;
+      margin-bottom: 22px;
+      padding: 18px 22px;
+      border-radius: var(--radius-lg);
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.85), rgba(15, 23, 42, 0.55));
+      border: 1px solid var(--border);
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
     }
 
-    .title-wrap h1 {
-      margin: 0;
-      font-size: 1.45rem;
-      letter-spacing: 0.2px;
+    .brand {
       display: flex;
       align-items: center;
-      gap: 10px;
-    }
-
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 0.76rem;
-      padding: 3px 10px;
-      border-radius: 999px;
-      font-weight: 600;
-      border: 1px solid transparent;
-      white-space: nowrap;
-    }
-    .badge-blue { background: rgba(56, 189, 248, 0.14); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.35); }
-    .badge-green { background: rgba(34, 197, 94, 0.14); color: #86efac; border-color: rgba(34, 197, 94, 0.35); }
-    .badge-yellow { background: rgba(245, 158, 11, 0.15); color: #fcd34d; border-color: rgba(245, 158, 11, 0.35); }
-    .badge-red { background: rgba(239, 68, 68, 0.15); color: #fca5a5; border-color: rgba(239, 68, 68, 0.35); }
-    .badge-gray { background: rgba(142, 161, 199, 0.14); color: #cbd5e1; border-color: rgba(142, 161, 199, 0.28); }
-
-    .subtitle {
-      margin: 4px 0 0;
-      font-size: 0.88rem;
-      color: var(--muted);
-    }
-
-    .grid-2 {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 14px;
     }
 
-    .grid-3 {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 12px;
+    .brand-icon {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(99, 102, 241, 0.28));
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 24px rgba(56, 189, 248, 0.2);
+      flex-shrink: 0;
     }
 
-    @media (max-width: 780px) {
-      .grid-2, .grid-3 { grid-template-columns: 1fr; }
-      .title-wrap h1 { font-size: 1.25rem; }
+    .brand h1 {
+      margin: 0;
+      font-size: 1.38rem;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      background: linear-gradient(90deg, #ffffff 0%, #bae6fd 55%, #c7d2fe 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
     }
 
+    .brand p {
+      margin: 3px 0 0;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .hero-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* 状态胶囊 */
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      border: 1px solid transparent;
+      white-space: nowrap;
+      -webkit-text-fill-color: currentColor;
+    }
+
+    .pill-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+      box-shadow: 0 0 8px currentColor;
+    }
+
+    .pill-gray   { background: rgba(148, 163, 184, 0.12); color: #cbd5e1; border-color: rgba(148, 163, 184, 0.22); }
+    .pill-blue   { background: rgba(56, 189, 248, 0.14); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.35); }
+    .pill-green  { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; border-color: rgba(16, 185, 129, 0.42); }
+    .pill-amber  { background: rgba(245, 158, 11, 0.16); color: #fcd34d; border-color: rgba(245, 158, 11, 0.4); }
+    .pill-red    { background: rgba(244, 63, 94, 0.15);  color: #fda4af; border-color: rgba(244, 63, 94, 0.4); }
+
+    @keyframes pulseRing {
+      0% { transform: scale(1); opacity: 0.9; }
+      70% { transform: scale(2.1); opacity: 0; }
+      100% { transform: scale(2.1); opacity: 0; }
+    }
+
+    .pill-live .pill-dot { position: relative; }
+    .pill-live .pill-dot::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: currentColor;
+      animation: pulseRing 1.6s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+    }
+
+    /* 通用玻璃卡片 */
     .card {
-      background: linear-gradient(180deg, rgba(27, 39, 69, 0.82), rgba(21, 30, 54, 0.94));
+      background: var(--bg-glass);
       border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 16px;
-      margin-bottom: 14px;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.26);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      margin-bottom: 18px;
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.055);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      transition: border-color 0.25s ease;
     }
 
-    .card-header {
+    .card:hover { border-color: rgba(148, 163, 184, 0.22); }
+
+    .card-head {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 12px;
+      gap: 12px;
+      margin-bottom: 16px;
     }
 
     .card-title {
-      font-size: 1rem;
-      font-weight: 700;
       margin: 0;
+      font-size: 1.02rem;
+      font-weight: 700;
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
+      color: #fff;
     }
 
-    .step-num {
-      width: 22px;
-      height: 22px;
-      border-radius: 50%;
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    .step-badge {
+      width: 26px;
+      height: 26px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #0ea5e9, #6366f1);
       color: #fff;
-      font-size: 0.78rem;
-      font-weight: 700;
+      font-size: 0.8rem;
+      font-weight: 800;
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      box-shadow: 0 4px 14px rgba(56, 189, 248, 0.3);
       flex-shrink: 0;
     }
 
-    .stat-box {
-      background: rgba(11, 16, 32, 0.6);
-      border: 1px solid rgba(38, 53, 89, 0.9);
-      border-radius: 10px;
-      padding: 10px 12px;
+    /* 网格系统 */
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+
+    @media (max-width: 820px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      header.hero { padding: 16px; }
+      .card { padding: 16px; }
+      .container { padding: 14px 12px 48px; }
+      .brand h1 { font-size: 1.18rem; }
     }
 
-    .stat-label {
+    /* 指标小卡 */
+    .metric-card {
+      position: relative;
+      background: rgba(8, 13, 27, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.13);
+      border-radius: var(--radius-md);
+      padding: 13px 15px;
+      overflow: hidden;
+      transition: border-color 0.2s ease, transform 0.15s ease;
+    }
+
+    .metric-card::before {
+      content: "";
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 3px;
+      background: linear-gradient(180deg, var(--cyan), var(--indigo));
+      opacity: 0.7;
+    }
+
+    .metric-card.accent-green::before { background: linear-gradient(180deg, #34d399, #10b981); }
+    .metric-card.accent-amber::before { background: linear-gradient(180deg, #fbbf24, #f59e0b); }
+    .metric-card.clickable { cursor: pointer; }
+    .metric-card.clickable:hover { border-color: var(--border-glow); transform: translateY(-1px); }
+
+    .metric-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
       font-size: 0.76rem;
       color: var(--muted);
-      margin-bottom: 4px;
+      margin-bottom: 6px;
+      font-weight: 500;
     }
 
-    .stat-value {
+    .metric-value {
       font-family: var(--mono);
       font-size: 0.9rem;
       font-weight: 600;
+      color: var(--text);
       word-break: break-all;
+      font-variant-numeric: tabular-nums;
     }
 
-    .btn-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
+    .metric-value.big {
+      font-size: 1.08rem;
+      font-weight: 700;
     }
+
+    /* 按钮系统 */
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
     button {
       appearance: none;
-      border: 1px solid transparent;
-      border-radius: 9px;
-      padding: 9px 14px;
-      font-size: 0.88rem;
+      font-family: var(--sans);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 11px;
+      padding: 10px 16px;
+      font-size: 0.87rem;
       font-weight: 600;
       cursor: pointer;
       color: #fff;
-      background: linear-gradient(135deg, #0284c7, #4f46e5);
-      transition: transform 0.08s ease, opacity 0.15s ease, filter 0.15s ease;
+      background: linear-gradient(135deg, #0ea5e9 0%, #6366f1 100%);
+      box-shadow: 0 6px 20px rgba(14, 165, 233, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.12s ease, box-shadow 0.2s ease, filter 0.18s ease, opacity 0.18s ease;
     }
 
-    button:hover:not(:disabled) { filter: brightness(1.09); }
-    button:active:not(:disabled) { transform: scale(0.98); }
-    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button:hover:not(:disabled) {
+      filter: brightness(1.1);
+      box-shadow: 0 8px 26px rgba(56, 189, 248, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+      transform: translateY(-1px);
+    }
 
-    .btn-secondary {
-      background: rgba(38, 53, 89, 0.75);
-      border-color: #364b7a;
+    button:active:not(:disabled) { transform: translateY(0) scale(0.98); }
+    button:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; }
+
+    .btn-ghost {
+      background: rgba(30, 41, 59, 0.72);
+      border-color: rgba(148, 163, 184, 0.24);
+      color: var(--text-soft);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+    .btn-ghost:hover:not(:disabled) {
+      background: rgba(51, 65, 85, 0.82);
+      border-color: rgba(148, 163, 184, 0.38);
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+    }
+
+    .btn-emerald {
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      box-shadow: 0 6px 20px rgba(16, 185, 129, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    }
+    .btn-emerald:hover:not(:disabled) { box-shadow: 0 8px 26px rgba(16, 185, 129, 0.38); }
+
+    .btn-rose {
+      background: linear-gradient(135deg, #f43f5e 0%, #e11d48 100%);
+      box-shadow: 0 6px 20px rgba(244, 63, 94, 0.26);
+    }
+
+    .btn-sm { padding: 7px 12px; font-size: 0.8rem; border-radius: 9px; }
+
+    /* 分段切换 Tabs */
+    .seg-tabs {
+      display: inline-flex;
+      background: rgba(7, 11, 23, 0.82);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 4px;
+      gap: 4px;
+    }
+
+    .seg-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      box-shadow: none;
+      color: var(--muted);
+      padding: 7px 14px;
+      border-radius: 9px;
+      font-size: 0.83rem;
+      font-weight: 600;
+    }
+
+    .seg-btn:hover:not(:disabled) {
+      transform: none;
+      filter: none;
+      box-shadow: none;
       color: var(--text);
     }
-    .btn-success { background: linear-gradient(135deg, #16a34a, #059669); }
-    .btn-danger { background: linear-gradient(135deg, #dc2626, #b91c1c); }
-    .btn-sm { padding: 6px 10px; font-size: 0.8rem; }
+
+    .seg-btn.active {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(99, 102, 241, 0.26));
+      border-color: rgba(56, 189, 248, 0.38);
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(14, 165, 233, 0.18);
+    }
+
+    /* 表单控件 */
+    .field-label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
 
     input[type="text"], select, textarea {
       width: 100%;
-      background: #0c1326;
-      border: 1px solid #2b3d66;
-      border-radius: 9px;
+      background: var(--bg-input);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 11px;
       color: var(--text);
-      padding: 9px 11px;
+      padding: 10px 13px;
       font-size: 0.88rem;
+      font-family: var(--sans);
       outline: none;
-      transition: border-color 0.15s;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    select {
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+      padding-right: 34px;
+      cursor: pointer;
     }
 
     input[type="text"]:focus, select:focus, textarea:focus {
-      border-color: var(--accent);
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16);
     }
 
     textarea {
       font-family: var(--mono);
       font-size: 0.78rem;
-      min-height: 92px;
+      min-height: 86px;
       resize: vertical;
       word-break: break-all;
-    }
-
-    .tabs {
-      display: inline-flex;
-      background: #0c1326;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 3px;
-      gap: 4px;
-    }
-
-    .tab-btn {
-      background: transparent;
-      color: var(--muted);
-      padding: 7px 14px;
-      border-radius: 8px;
-      font-size: 0.85rem;
-      border: none;
-    }
-
-    .tab-btn.active {
-      background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(99, 102, 241, 0.25));
-      color: #fff;
-      border: 1px solid rgba(56, 189, 248, 0.35);
+      line-height: 1.45;
     }
 
     .hidden { display: none !important; }
 
-    .control-bar {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+    /* 提示条 */
+    .callout {
+      border-radius: 12px;
+      padding: 11px 14px;
+      font-size: 0.83rem;
+      line-height: 1.6;
+      border: 1px solid transparent;
+    }
+    .callout-info  { background: rgba(56, 189, 248, 0.09); border-color: rgba(56, 189, 248, 0.25); color: #bae6fd; }
+    .callout-warn  { background: rgba(245, 158, 11, 0.10); border-color: rgba(245, 158, 11, 0.30); color: #fde68a; }
+    .callout-err   { background: rgba(244, 63, 94, 0.11);  border-color: rgba(244, 63, 94, 0.34);  color: #fecdd3; }
+    .callout-ok    { background: rgba(16, 185, 129, 0.11); border-color: rgba(16, 185, 129, 0.34); color: #a7f3d0; }
+
+    .callout code {
+      background: rgba(0, 0, 0, 0.3);
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+    }
+
+    /* 房间配对高亮盒 */
+    .room-stage {
+      background: linear-gradient(145deg, rgba(14, 165, 233, 0.08), rgba(99, 102, 241, 0.08));
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      margin-top: 12px;
+    }
+
+    .room-input-bar {
+      display: flex;
       gap: 10px;
-      margin-bottom: 12px;
+      flex-wrap: wrap;
+      align-items: stretch;
+    }
+
+    .room-input-bar input {
+      flex: 1;
+      min-width: 170px;
+      font-family: var(--mono);
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+    }
+
+    .manual-box {
+      background: rgba(8, 13, 27, 0.65);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 15px;
+    }
+
+    /* 折叠高级面板 */
+    details.adv-panel {
+      margin-top: 12px;
+      background: rgba(7, 11, 23, 0.52);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+    }
+    details.adv-panel summary {
+      cursor: pointer;
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-weight: 600;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    details.adv-panel summary::-webkit-details-marker { display: none; }
+    details.adv-panel summary::after {
+      content: "展开 ▾";
+      font-size: 0.76rem;
+      color: var(--cyan);
+    }
+    details.adv-panel[open] summary::after { content: "收起 ▴"; }
+
+    /* =========================================================================
+       核心亮点：动态 P2P 拓扑直连看板
+       ========================================================================= */
+    .topo-stage {
+      position: relative;
+      border-radius: 16px;
+      padding: 18px;
+      background: rgba(7, 11, 23, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      margin-bottom: 14px;
+      overflow: hidden;
+      transition: border-color 0.35s ease, box-shadow 0.35s ease, background 0.35s ease;
+    }
+
+    .topo-stage.state-v6 {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.14), rgba(14, 165, 233, 0.10) 60%, rgba(7, 11, 23, 0.85));
+      border-color: rgba(16, 185, 129, 0.5);
+      box-shadow: 0 0 36px rgba(16, 185, 129, 0.14);
+    }
+
+    .topo-stage.state-v4 {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.13), rgba(99, 102, 241, 0.10));
+      border-color: rgba(245, 158, 11, 0.45);
+    }
+
+    .topo-stage.state-failed {
+      background: linear-gradient(135deg, rgba(244, 63, 94, 0.13), rgba(7, 11, 23, 0.88));
+      border-color: rgba(244, 63, 94, 0.45);
+    }
+
+    .topo-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .topo-headline {
+      font-size: 1.08rem;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .topo-meta {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 2px;
+      font-family: var(--mono);
+    }
+
+    .topo-diagram {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 140px minmax(0, 1fr);
+      gap: 12px;
+      align-items: center;
     }
 
     @media (max-width: 780px) {
-      .control-bar { grid-template-columns: 1fr; }
+      .topo-diagram {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+      .topo-link-wire {
+        height: 44px;
+      }
+      .topo-wire-line {
+        width: 2px !important;
+        height: 100% !important;
+      }
     }
 
-    .field-label {
-      display: block;
-      font-size: 0.78rem;
+    .node-box {
+      background: rgba(15, 23, 42, 0.76);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 13px;
+      padding: 12px 14px;
+    }
+
+    .node-tag {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
       color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
       margin-bottom: 5px;
     }
 
-    .alert {
-      border-radius: 10px;
-      padding: 10px 12px;
+    .node-addr {
+      font-family: var(--mono);
       font-size: 0.84rem;
-      margin-top: 10px;
-      border: 1px solid transparent;
+      font-weight: 600;
+      color: var(--text);
+      word-break: break-all;
     }
-    .alert-info { background: rgba(56, 189, 248, 0.1); border-color: rgba(56, 189, 248, 0.32); color: #bae6fd; }
-    .alert-warn { background: rgba(245, 158, 11, 0.11); border-color: rgba(245, 158, 11, 0.35); color: #fde68a; }
-    .alert-err  { background: rgba(239, 68, 68, 0.12); border-color: rgba(239, 68, 68, 0.35); color: #fecaca; }
-    .alert-ok   { background: rgba(34, 197, 94, 0.12); border-color: rgba(34, 197, 94, 0.35); color: #bbf7d0; }
 
-    .candidate-list {
+    .topo-link-wire {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 52px;
+    }
+
+    .topo-wire-line {
+      position: absolute;
+      width: 100%;
+      height: 2px;
+      background: repeating-linear-gradient(90deg, rgba(148, 163, 184, 0.45) 0 6px, transparent 6px 12px);
+    }
+
+    .topo-stage.state-v6 .topo-wire-line {
+      height: 3px;
+      background: linear-gradient(90deg, rgba(16, 185, 129, 0.25), #34d399, rgba(56, 189, 248, 0.9), #34d399, rgba(16, 185, 129, 0.25));
+      background-size: 200% 100%;
+      animation: flowBeam 1.6s linear infinite;
+      box-shadow: 0 0 12px rgba(52, 211, 153, 0.55);
+    }
+
+    .topo-stage.state-v4 .topo-wire-line {
+      height: 3px;
+      background: linear-gradient(90deg, rgba(245, 158, 11, 0.25), #fbbf24, rgba(245, 158, 11, 0.25));
+      background-size: 200% 100%;
+      animation: flowBeam 2s linear infinite;
+    }
+
+    .topo-stage.state-failed .topo-wire-line {
+      background: repeating-linear-gradient(90deg, rgba(244, 63, 94, 0.65) 0 6px, transparent 6px 12px);
+    }
+
+    @keyframes flowBeam {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 200% 50%; }
+    }
+
+    .wire-chip {
+      position: relative;
+      z-index: 1;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: #0b1121;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      color: var(--muted);
+    }
+
+    .topo-stage.state-v6 .wire-chip {
+      border-color: rgba(52, 211, 153, 0.6);
+      color: #6ee7b7;
+      box-shadow: 0 0 16px rgba(16, 185, 129, 0.35);
+    }
+
+    .topo-stage.state-v4 .wire-chip {
+      border-color: rgba(251, 191, 36, 0.55);
+      color: #fcd34d;
+    }
+
+    .topo-stage.state-failed .wire-chip {
+      border-color: rgba(244, 63, 94, 0.55);
+      color: #fda4af;
+    }
+
+    /* 测速进度条 */
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 8px 0 6px;
+    }
+
+    .progress-fill {
+      width: 0%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #0ea5e9, #34d399);
+      transition: width 0.15s ease;
+    }
+
+    /* 候选列表 */
+    .cand-list {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 7px;
       margin-top: 8px;
       max-height: 220px;
       overflow-y: auto;
+      padding-right: 2px;
     }
 
     .cand-item {
@@ -286,105 +711,111 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      background: rgba(11, 16, 32, 0.75);
-      border: 1px solid #243354;
-      border-radius: 8px;
-      padding: 7px 10px;
+      background: rgba(7, 11, 23, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      border-radius: 10px;
+      padding: 8px 12px;
       font-family: var(--mono);
       font-size: 0.78rem;
     }
 
     .cand-item.filtered {
-      opacity: 0.5;
+      opacity: 0.45;
       text-decoration: line-through;
     }
 
-    .conn-banner {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 14px;
-      border-radius: 12px;
-      background: rgba(11, 16, 32, 0.72);
-      border: 1px solid var(--border);
-      margin-bottom: 12px;
-    }
-
-    .conn-banner.connected-v6 {
-      background: linear-gradient(135deg, rgba(22, 163, 74, 0.18), rgba(14, 165, 233, 0.14));
-      border-color: rgba(34, 197, 94, 0.55);
-    }
-
-    .conn-banner.connected-v4 {
-      background: linear-gradient(135deg, rgba(245, 158, 11, 0.16), rgba(99, 102, 241, 0.14));
-      border-color: rgba(245, 158, 11, 0.55);
-    }
-
-    .conn-banner.failed {
-      background: rgba(239, 68, 68, 0.13);
-      border-color: rgba(239, 68, 68, 0.45);
-    }
-
-    .endpoint-pair {
-      display: grid;
-      grid-template-columns: 1fr auto 1fr;
-      gap: 10px;
-      align-items: center;
-      margin: 10px 0;
-    }
-
-    @media (max-width: 780px) {
-      .endpoint-pair { grid-template-columns: 1fr; text-align: left; }
-      .endpoint-arrow { transform: rotate(90deg); justify-self: center; }
-    }
-
-    .endpoint-arrow {
-      font-size: 1.2rem;
-      color: var(--accent);
-      font-weight: 700;
-      text-align: center;
-    }
-
-    .chat-log {
-      height: 170px;
-      overflow-y: auto;
-      background: #0a1020;
-      border: 1px solid #243354;
-      border-radius: 10px;
+    /* Canvas 图表 */
+    .chart-wrap {
+      background: rgba(7, 11, 23, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 13px;
       padding: 10px;
-      font-size: 0.85rem;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      margin-bottom: 8px;
     }
-
-    .msg {
-      padding: 6px 10px;
-      border-radius: 8px;
-      max-width: 85%;
-      word-break: break-word;
-    }
-    .msg.me { align-self: flex-end; background: rgba(56, 189, 248, 0.2); border: 1px solid rgba(56, 189, 248, 0.35); }
-    .msg.peer { align-self: flex-start; background: rgba(99, 102, 241, 0.2); border: 1px solid rgba(99, 102, 241, 0.35); }
-    .msg.sys { align-self: center; color: var(--muted); font-size: 0.76rem; background: transparent; }
 
     canvas#rttChart {
       width: 100%;
-      height: 110px;
-      background: #0a1020;
-      border: 1px solid #243354;
-      border-radius: 10px;
+      height: 124px;
       display: block;
     }
 
+    /* 聊天面板 */
+    .chat-box {
+      background: rgba(7, 11, 23, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 13px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      min-height: 215px;
+    }
+
+    .chat-log {
+      flex: 1;
+      height: 155px;
+      max-height: 195px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding-right: 4px;
+    }
+
+    .msg {
+      padding: 7px 12px;
+      border-radius: 12px;
+      max-width: 85%;
+      font-size: 0.85rem;
+      word-break: break-word;
+      line-height: 1.45;
+    }
+    .msg.me {
+      align-self: flex-end;
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.3), rgba(99, 102, 241, 0.3));
+      border: 1px solid rgba(56, 189, 248, 0.38);
+      border-bottom-right-radius: 4px;
+    }
+    .msg.peer {
+      align-self: flex-start;
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-bottom-left-radius: 4px;
+    }
+    .msg.sys {
+      align-self: center;
+      color: var(--muted);
+      font-size: 0.76rem;
+      padding: 3px 10px;
+      background: rgba(148, 163, 184, 0.08);
+      border-radius: 999px;
+    }
+
+    /* 终端风格日志面板 */
+    .term-window {
+      border-radius: 13px;
+      overflow: hidden;
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      background: #050811;
+    }
+
+    .term-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      background: rgba(15, 23, 42, 0.9);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+    }
+
+    .term-dots { display: flex; gap: 6px; align-items: center; }
+    .term-dots span { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+    .term-dots span:nth-child(1) { background: #ef4444; opacity: 0.8; }
+    .term-dots span:nth-child(2) { background: #f59e0b; opacity: 0.8; }
+    .term-dots span:nth-child(3) { background: #10b981; opacity: 0.8; }
+
     .log-box {
-      background: #080d1a;
-      border: 1px solid #223050;
-      border-radius: 10px;
-      padding: 10px;
+      padding: 12px;
       font-family: var(--mono);
       font-size: 0.76rem;
       height: 210px;
@@ -392,12 +823,13 @@
       white-space: pre-wrap;
       word-break: break-all;
       color: #cbd5e1;
+      line-height: 1.55;
     }
 
-    .log-ok { color: #86efac; }
+    .log-ok   { color: #6ee7b7; }
     .log-warn { color: #fcd34d; }
-    .log-err { color: #fca5a5; }
-    .log-v6 { color: #7dd3fc; }
+    .log-err  { color: #fda4af; }
+    .log-v6   { color: #7dd3fc; }
 
     .mini-note {
       font-size: 0.78rem;
@@ -405,99 +837,126 @@
       margin-top: 6px;
     }
 
-    details {
-      margin-top: 10px;
-      background: rgba(11, 16, 32, 0.45);
-      border: 1px solid #223050;
-      border-radius: 10px;
-      padding: 8px 12px;
-    }
-    summary {
-      cursor: pointer;
-      font-size: 0.84rem;
-      color: var(--muted);
-      font-weight: 600;
-    }
+    /* 滚动条美化 */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.45); }
 
+    /* Toast */
     .toast {
       position: fixed;
-      bottom: 20px;
+      bottom: 24px;
       left: 50%;
-      transform: translateX(-50%);
-      background: #0f172a;
-      border: 1px solid var(--accent);
+      transform: translateX(-50%) translateY(10px);
+      background: rgba(15, 23, 42, 0.94);
+      border: 1px solid rgba(56, 189, 248, 0.5);
       color: #fff;
-      padding: 9px 16px;
+      padding: 10px 18px;
       border-radius: 999px;
-      font-size: 0.85rem;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+      font-size: 0.84rem;
+      font-weight: 500;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(12px);
       z-index: 999;
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.2s ease;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+      max-width: 90vw;
+      text-align: center;
     }
-    .toast.show { opacity: 1; }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    footer.foot {
+      text-align: center;
+      font-size: 0.78rem;
+      color: #64748b;
+      margin-top: 20px;
+    }
   </style>
 </head>
 <body>
+  <div class="bg-aurora"></div>
+  <div class="bg-grid"></div>
+
   <div class="container">
-    <header>
-      <div class="title-wrap">
-        <h1>
-          IPv6 P2P 打洞直连测试
-          <span id="globalStatusBadge" class="badge badge-gray">未连接</span>
-        </h1>
-        <p class="subtitle">基于 WebRTC (ICE / STUN / DataChannel)，强制无 TURN 中继，实测手机与电脑是否支持真实 IPv6 打洞直连</p>
+    <!-- 顶部 Hero -->
+    <header class="hero">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="5" cy="12" r="2.5"/>
+            <circle cx="19" cy="12" r="2.5"/>
+            <path d="M7.5 12h9" stroke="#818cf8"/>
+            <path d="M12 6v2M12 16v2" stroke="#34d399"/>
+            <path d="M16.5 9.5 19 12l-2.5 2.5"/>
+            <path d="M7.5 9.5 5 12l2.5 2.5"/>
+          </svg>
+        </div>
+        <div>
+          <h1>
+            IPv6 P2P 打洞直连测试
+            <span id="globalStatusBadge" class="pill pill-gray"><span class="pill-dot"></span><span>未连接</span></span>
+          </h1>
+          <p>WebRTC ICE / STUN 纯直连实测 · 强制无 TURN 中继 · 验证手机与电脑真实 IPv6 穿透能力</p>
+        </div>
       </div>
-      <div class="btn-row">
-        <button id="btnResetAll" class="btn-secondary btn-sm">重置连接</button>
+      <div class="hero-actions">
+        <button id="btnResetAll" class="btn-ghost btn-sm" type="button">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+          重置连接
+        </button>
       </div>
     </header>
 
-    <!-- 1. 本机网络与 IPv6 环境自检 -->
+    <!-- 1. 本机 IPv6 环境自检 -->
     <section class="card">
-      <div class="card-header">
-        <h2 class="card-title"><span class="step-num">1</span> 本机 IPv6 环境自检</h2>
+      <div class="card-head">
+        <h2 class="card-title"><span class="step-badge">1</span> 本机 IPv6 环境自检</h2>
         <div class="btn-row">
-          <button id="btnCheckEnv" class="btn-secondary btn-sm">重新检测公网 IP</button>
-          <button id="btnProbeStun" class="btn-sm">探测 WebRTC IPv6 候选</button>
+          <button id="btnCheckEnv" class="btn-ghost btn-sm" type="button">刷新公网 IP</button>
+          <button id="btnProbeStun" class="btn-sm" type="button">探测 WebRTC IPv6 候选</button>
         </div>
       </div>
 
       <div class="grid-3">
-        <div class="stat-box">
-          <div class="stat-label">公网 IPv6 地址（HTTP 探测）</div>
-          <div id="pubIpv6" class="stat-value">检测中...</div>
+        <div id="pubIpv6Card" class="metric-card accent-green clickable" title="点击复制本机公网 IPv6">
+          <div class="metric-label">
+            <span>公网 IPv6 地址（HTTP）</span>
+            <span style="font-size:0.7rem; color:#64748b;">点击复制</span>
+          </div>
+          <div id="pubIpv6" class="metric-value">检测中...</div>
         </div>
-        <div class="stat-box">
-          <div class="stat-label">公网 IPv4 地址（对照）</div>
-          <div id="pubIpv4" class="stat-value">检测中...</div>
+        <div class="metric-card">
+          <div class="metric-label"><span>公网 IPv4 地址（对照）</span></div>
+          <div id="pubIpv4" class="metric-value">检测中...</div>
         </div>
-        <div class="stat-box">
-          <div class="stat-label">STUN IPv6 端口映射分析</div>
-          <div id="stunBehavior" class="stat-value">点击「探测 WebRTC IPv6 候选」</div>
+        <div class="metric-card accent-amber">
+          <div class="metric-label"><span>STUN IPv6 端口映射分析</span></div>
+          <div id="stunBehavior" class="metric-value">点击右上角按钮开始探测</div>
         </div>
       </div>
 
-      <div id="probeResultWrap" class="hidden" style="margin-top: 10px;">
-        <div class="stat-label">本机探测到的 WebRTC ICE 候选（带 <span style="color:#7dd3fc">IPv6</span> 标记即可参与打洞）：</div>
-        <div id="probeCandList" class="candidate-list"></div>
+      <div id="probeResultWrap" class="hidden" style="margin-top: 12px;">
+        <div class="field-label">本机探测到的 WebRTC ICE 候选（含 <span style="color:#7dd3fc">公网单播 IPv6</span> 即可参与打洞）：</div>
+        <div id="probeCandList" class="cand-list"></div>
       </div>
     </section>
 
-    <!-- 2. 打洞策略与配对方式 -->
+    <!-- 2. 配对与打洞 -->
     <section class="card">
-      <div class="card-header">
-        <h2 class="card-title"><span class="step-num">2</span> 协议策略与信令配对</h2>
-        <div class="tabs" role="tablist">
-          <button id="tabRoom" class="tab-btn active" type="button">房间自动配对（GitHub 网址推荐）</button>
-          <button id="tabManual" class="tab-btn" type="button">短码配对（零依赖离线兜底）</button>
+      <div class="card-head">
+        <h2 class="card-title"><span class="step-badge">2</span> 配对与发起打洞</h2>
+        <div class="seg-tabs" role="tablist">
+          <button id="tabRoom" class="seg-btn active" type="button">房间自动配对</button>
+          <button id="tabManual" class="seg-btn" type="button">短码配对（离线兜底）</button>
         </div>
       </div>
 
-      <div class="control-bar">
+      <!-- 核心策略栏 -->
+      <div class="grid-2" style="margin-bottom: 4px;">
         <div>
-          <label class="field-label" for="ipPolicy">地址过滤模式</label>
+          <label class="field-label" for="ipPolicy">直连地址过滤模式</label>
           <select id="ipPolicy">
             <option value="ipv6-only" selected>仅 IPv6（严格测试 IPv6 直连/打洞）</option>
             <option value="ipv6-public-only">仅公网 IPv6（排除 fe80:: / ULA 内网）</option>
@@ -506,217 +965,244 @@
           </select>
         </div>
         <div>
-          <label class="field-label" for="gatherTimeout">ICE 候选收集等待上限</label>
-          <select id="gatherTimeout">
-            <option value="3000">3 秒（快速）</option>
-            <option value="5000" selected>5 秒（推荐）</option>
-            <option value="8000">8 秒（弱网/多 STUN）</option>
-          </select>
-        </div>
-        <div>
-          <label class="field-label" for="stunPreset">STUN 服务器模式</label>
+          <label class="field-label" for="stunPreset">STUN 打洞辅助节点（无 TURN 中继）</label>
           <select id="stunPreset">
             <option value="default" selected>内置双栈公共 STUN（推荐）</option>
             <option value="china">优先国内 STUN + Cloudflare</option>
-            <option value="none">零 STUN（仅测 host 本地/直出 IPv6）</option>
+            <option value="none">零 STUN（仅测 host 直出 IPv6）</option>
             <option value="custom">自定义 STUN 列表</option>
           </select>
         </div>
       </div>
 
-      <details id="stunDetails">
-        <summary>查看 / 编辑 STUN 服务器列表（纯打洞，绝不使用 TURN 中继）</summary>
-        <div style="margin-top: 8px;">
-          <textarea id="stunListInput" style="min-height: 76px;">stun:stun.cloudflare.com:3478
-stun:stun.miwifi.com:3478
-stun:stun.qq.com:3478
-stun:stun.l.google.com:19302
-stun:stun.nextcloud.com:443</textarea>
-          <div class="mini-note">每行一个 STUN 地址。注意：浏览器在部分隐私模式下必须借助支持 IPv6 的 STUN 才能获取到公网 IPv6 的 srflx 反射候选。</div>
-        </div>
-      </details>
-
-      <!-- 模式 A：手动短码配对（完全无需服务器） -->
-      <div id="panelManual" class="hidden" style="margin-top: 14px;">
-        <div class="alert alert-info" style="margin-top:0; margin-bottom:12px;">
-          <strong>跨网零依赖用法（如：电脑家宽 ↔ 手机 5G 流量）：</strong>
-          把本网页发给手机打开。<b>设备 A</b> 点击「生成邀请短码」发给手机（微信/QQ 复制）→ <b>设备 B</b> 粘贴后点击「生成应答短码」回发给电脑 → <b>设备 A</b> 粘贴应答码点击「完成打洞连接」。
-        </div>
-
-        <div class="grid-2">
-          <!-- 发起端 A -->
-          <div class="stat-box" style="padding: 13px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-              <strong>方式 A：作为发起方（例如电脑）</strong>
-              <span class="badge badge-blue">Offer</span>
+      <!-- 模式 A：房间自动配对（默认主推） -->
+      <div id="panelRoom">
+        <div class="room-stage">
+          <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px;">
+            <div>
+              <div style="font-weight:700; font-size:0.93rem;">两台设备打开同一网址 → 填相同房间号 → 点击加入</div>
+              <div class="mini-note" style="margin-top:2px;">公网信令仅交换握手信息，打洞成功后所有数据 100% 走设备间 IPv6 直连</div>
             </div>
-            <div class="btn-row" style="margin-bottom:8px;">
-              <button id="btnCreateOffer">1. 生成打洞邀请码 (Offer)</button>
-              <button id="btnCopyOffer" class="btn-secondary btn-sm" disabled>复制邀请码</button>
-            </div>
-            <label class="field-label" for="offerOutput">本端邀请短码（复制发给另一台设备）</label>
-            <textarea id="offerOutput" readonly placeholder="点击上方「生成打洞邀请码」后自动生成..."></textarea>
-
-            <label class="field-label" for="answerInput" style="margin-top:10px;">粘贴对方发回的应答短码 (Answer)</label>
-            <textarea id="answerInput" placeholder="粘贴以 V6A: 或 V6Z1: 开头的应答短码..."></textarea>
-            <div class="btn-row" style="margin-top:8px;">
-              <button id="btnPasteAnswer" class="btn-secondary btn-sm">从剪贴板粘贴</button>
-              <button id="btnApplyAnswer" class="btn-success">3. 应用应答并开始打洞</button>
+            <div id="roomShareWrap" class="btn-row">
+              <button id="btnRandomRoom" class="btn-ghost btn-sm" type="button">换个房间号</button>
+              <button id="btnCopyRoomLink" class="btn-emerald btn-sm" type="button">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                复制房间链接发给手机
+              </button>
             </div>
           </div>
 
-          <!-- 应答端 B -->
-          <div class="stat-box" style="padding: 13px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-              <strong>方式 B：作为应答方（例如手机）</strong>
-              <span class="badge badge-green">Answer</span>
+          <div class="room-input-bar">
+            <input id="roomIdInput" type="text" placeholder="输入任意房间号，如 v68848" />
+            <button id="btnJoinRoom" type="button">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+              加入房间并打洞
+            </button>
+            <button id="btnLeaveRoom" class="btn-ghost" type="button" disabled>离开</button>
+          </div>
+          <div id="roomStatusText" class="mini-note" style="margin-top:9px;">当前未加入房间。</div>
+        </div>
+      </div>
+
+      <!-- 模式 B：手动短码配对（零依赖兜底） -->
+      <div id="panelManual" class="hidden" style="margin-top: 12px;">
+        <div class="callout callout-info" style="margin-bottom:12px;">
+          <strong>纯手动短码模式（不依赖任何外部信令服务器）：</strong>
+          设备 A 生成邀请码发给设备 B → 设备 B 解析并生成应答码回发给设备 A → 设备 A 应用应答码开始打洞。
+        </div>
+        <div class="grid-2">
+          <div class="manual-box">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+              <strong>发起方 A（例如电脑）</strong>
+              <span class="pill pill-blue">Offer</span>
             </div>
-            <label class="field-label" for="offerInput">粘贴发起方发来的邀请短码 (Offer)</label>
-            <textarea id="offerInput" placeholder="粘贴对方发来的邀请短码..."></textarea>
-            <div class="btn-row" style="margin:8px 0;">
-              <button id="btnPasteOffer" class="btn-secondary btn-sm">从剪贴板粘贴</button>
-              <button id="btnAcceptOffer" class="btn-success">2. 解析并生成应答码 (Answer)</button>
+            <div class="btn-row" style="margin-bottom:8px;">
+              <button id="btnCreateOffer" type="button">1. 生成打洞邀请码</button>
+              <button id="btnCopyOffer" class="btn-ghost btn-sm" type="button" disabled>复制邀请码</button>
+            </div>
+            <label class="field-label" for="offerOutput">本端邀请短码</label>
+            <textarea id="offerOutput" readonly placeholder="点击上方「生成打洞邀请码」后自动生成..."></textarea>
+
+            <label class="field-label" for="answerInput" style="margin-top:10px;">粘贴对方发回的应答短码</label>
+            <textarea id="answerInput" placeholder="粘贴 V6A... 开头的应答短码..."></textarea>
+            <div class="btn-row" style="margin-top:8px;">
+              <button id="btnPasteAnswer" class="btn-ghost btn-sm" type="button">从剪贴板粘贴</button>
+              <button id="btnApplyAnswer" class="btn-emerald" type="button">3. 应用应答并打洞</button>
+            </div>
+          </div>
+
+          <div class="manual-box">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+              <strong>应答方 B（例如手机）</strong>
+              <span class="pill pill-green">Answer</span>
+            </div>
+            <label class="field-label" for="offerInput">粘贴发起方发来的邀请短码</label>
+            <textarea id="offerInput" placeholder="粘贴对方发来的 V6O... 邀请短码..."></textarea>
+            <div class="btn-row" style="margin:8px 0 10px;">
+              <button id="btnPasteOffer" class="btn-ghost btn-sm" type="button">从剪贴板粘贴</button>
+              <button id="btnAcceptOffer" class="btn-emerald" type="button">2. 解析并生成应答码</button>
             </div>
 
-            <label class="field-label" for="answerOutput" style="margin-top:4px;">本端应答短码（复制回发给发起方）</label>
-            <textarea id="answerOutput" readonly placeholder="点击上方按钮后自动生成，复制回发给发起方后保持本页打开等待连通..."></textarea>
+            <label class="field-label" for="answerOutput">本端应答短码（复制回发给发起方）</label>
+            <textarea id="answerOutput" readonly placeholder="生成后复制回发给发起方，保持本页在前台等待连通..."></textarea>
             <div class="btn-row" style="margin-top:8px;">
-              <button id="btnCopyAnswer" class="btn-secondary btn-sm" disabled>复制应答码</button>
+              <button id="btnCopyAnswer" class="btn-ghost btn-sm" type="button" disabled>复制应答码</button>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- 模式 B：房间自动配对 -->
-      <div id="panelRoom" style="margin-top: 14px;">
-        <div class="alert alert-info" style="margin-top:0; margin-bottom:12px;">
-          <strong>最简跨网用法（手机与电脑都打开此网址）：</strong>
-          点「随机房间」并复制链接发给手机（或两边输入相同房间号），各点一次 <b>「加入房间并打洞」</b> 即可自动完成握手！
-          <br/>说明：公网信令（默认 <code>ntfy.sh</code>）<b>仅用于交换配对握手信息</b>，实际测试数据 100% 通过 WebRTC IPv6 直连传输，绝不经服务器中转。
-        </div>
-
-        <div class="grid-2" style="margin-bottom: 10px;">
+      <!-- 高级参数折叠 -->
+      <details id="stunDetails" class="adv-panel">
+        <summary>高级参数（信令通道、ICE 等待超时、自定义 STUN 列表）</summary>
+        <div class="grid-2" style="margin-top: 12px;">
           <div>
-            <label class="field-label" for="signalProvider">信令通道</label>
+            <label class="field-label" for="signalProvider">房间信令通道</label>
             <select id="signalProvider">
               <option value="ntfy" selected>公网免部署信令（ntfy.sh，GitHub Pages 推荐）</option>
               <option value="custom">本地 / 自定义 server.js 信令服务</option>
             </select>
           </div>
-          <div id="customSignalWrap" class="hidden">
-            <label class="field-label" for="signalServerUrl">自定义信令地址（留空则使用当前同源服务）</label>
-            <input id="signalServerUrl" type="text" placeholder="例如 http://[240e:...]:8086 或留空" />
+          <div>
+            <label class="field-label" for="gatherTimeout">ICE 候选收集等待上限</label>
+            <select id="gatherTimeout">
+              <option value="3000">3 秒（快速）</option>
+              <option value="5000" selected>5 秒（推荐）</option>
+              <option value="8000">8 秒（弱网/多 STUN）</option>
+            </select>
           </div>
-          <div id="roomShareWrap">
-            <label class="field-label">快捷分享（发给手机打开即可自动填好房间号）</label>
-            <div class="btn-row">
-              <button id="btnRandomRoom" class="btn-secondary btn-sm" type="button">随机房间号</button>
-              <button id="btnCopyRoomLink" class="btn-secondary btn-sm" type="button">复制房间链接</button>
+        </div>
+        <div id="customSignalWrap" class="hidden" style="margin-top: 10px;">
+          <label class="field-label" for="signalServerUrl">自定义信令地址（留空则使用当前同源服务）</label>
+          <input id="signalServerUrl" type="text" placeholder="例如 http://[240e:...]:8086 或留空" />
+        </div>
+        <div style="margin-top: 10px;">
+          <label class="field-label" for="stunListInput">STUN 服务器列表（每行一个，仅用于地址探测与打洞）</label>
+          <textarea id="stunListInput" style="min-height: 76px;">stun:stun.cloudflare.com:3478
+stun:stun.miwifi.com:3478
+stun:stun.qq.com:3478
+stun:stun.l.google.com:19302
+stun:stun.nextcloud.com:443</textarea>
+        </div>
+      </details>
+    </section>
+
+    <!-- 3. 打洞拓扑与直连实测 -->
+    <section class="card">
+      <div class="card-head">
+        <h2 class="card-title"><span class="step-badge">3</span> 实时链路拓扑与直连实测</h2>
+        <button id="btnRefreshStats" class="btn-ghost btn-sm" type="button">刷新链路信息</button>
+      </div>
+
+      <!-- 动态可视化拓扑图 -->
+      <div id="connBanner" class="topo-stage">
+        <div class="topo-header">
+          <div>
+            <div class="topo-headline" id="connHeadline">等待建立 P2P 连接...</div>
+            <div class="topo-meta">
+              ICE: <span id="iceStateText">new</span> · PC: <span id="pcStateText">new</span> · DC: <span id="dcStateText">closed</span>
             </div>
           </div>
+          <span id="connTypeBadge" class="pill pill-gray"><span class="pill-dot"></span><span>未连通</span></span>
         </div>
 
-        <div>
-          <label class="field-label" for="roomIdInput">房间号（建议 6 位以上字母数字，双方填写一致）</label>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <input id="roomIdInput" type="text" style="flex:1; min-width:160px;" placeholder="输入任意房间号，如 v68848" />
-            <button id="btnJoinRoom" style="white-space:nowrap;">加入房间并打洞</button>
-            <button id="btnLeaveRoom" class="btn-secondary" style="white-space:nowrap;" disabled>离开房间</button>
+        <div class="topo-diagram">
+          <div class="node-box">
+            <div class="node-tag">
+              <span>本端设备 (LOCAL)</span>
+              <span id="localProtoTag">-</span>
+            </div>
+            <div id="localEndpoint" class="node-addr">-</div>
+          </div>
+
+          <div class="topo-link-wire">
+            <div class="topo-wire-line"></div>
+            <div id="wireChip" class="wire-chip">P2P IDLE</div>
+          </div>
+
+          <div class="node-box">
+            <div class="node-tag">
+              <span>对端设备 (REMOTE)</span>
+              <span id="remoteProtoTag">-</span>
+            </div>
+            <div id="remoteEndpoint" class="node-addr">-</div>
           </div>
         </div>
-        <div id="roomStatusText" class="mini-note">当前未加入房间。</div>
-      </div>
-    </section>
-
-    <!-- 3. 打洞结果与直连实测 -->
-    <section class="card">
-      <div class="card-header">
-        <h2 class="card-title"><span class="step-num">3</span> 打洞结果与直连实测</h2>
-        <div class="btn-row">
-          <button id="btnRefreshStats" class="btn-secondary btn-sm">刷新链路信息</button>
-        </div>
       </div>
 
-      <div id="connBanner" class="conn-banner">
-        <div>
-          <div style="font-size:1.05rem; font-weight:700;" id="connHeadline">等待建立 P2P 连接...</div>
-          <div class="mini-note" id="connSubline" style="margin-top:2px;">
-            ICE 状态：<span id="iceStateText">new</span> ｜ 连接状态：<span id="pcStateText">new</span> ｜ 通道：<span id="dcStateText">closed</span>
-          </div>
+      <!-- 3 个实时核心指标 -->
+      <div class="grid-3" style="margin-bottom: 14px;">
+        <div class="metric-card">
+          <div class="metric-label"><span>实时往返延迟 (Ping RTT)</span></div>
+          <div id="rttSummary" class="metric-value big">-</div>
         </div>
-        <span id="connTypeBadge" class="badge badge-gray">未连通</span>
-      </div>
-
-      <div class="endpoint-pair">
-        <div class="stat-box">
-          <div class="stat-label">本端生效地址 (Local Candidate)</div>
-          <div id="localEndpoint" class="stat-value">-</div>
+        <div class="metric-card accent-green">
+          <div class="metric-label"><span>直连吞吐速率</span></div>
+          <div id="speedSummary" class="metric-value big">-</div>
         </div>
-        <div class="endpoint-arrow">⇄</div>
-        <div class="stat-box">
-          <div class="stat-label">对端生效地址 (Remote Candidate)</div>
-          <div id="remoteEndpoint" class="stat-value">-</div>
+        <div class="metric-card accent-amber">
+          <div class="metric-label"><span>协议与收发统计</span></div>
+          <div id="trafficSummary" class="metric-value">-</div>
         </div>
       </div>
 
-      <div class="grid-3" style="margin-bottom: 12px;">
-        <div class="stat-box">
-          <div class="stat-label">实时往返延迟 (Ping RTT)</div>
-          <div id="rttSummary" class="stat-value">-</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-label">直连吞吐测速</div>
-          <div id="speedSummary" class="stat-value">-</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-label">传输协议与流量统计</div>
-          <div id="trafficSummary" class="stat-value">-</div>
-        </div>
-      </div>
-
+      <!-- 测速/延迟图表 + 双向聊天 -->
       <div class="grid-2">
-        <!-- 延迟与吞吐测试 -->
-        <div>
-          <div class="btn-row" style="margin-bottom:8px;">
-            <button id="btnPingOnce" class="btn-secondary btn-sm" disabled>Ping 一次</button>
-            <button id="btnPingLoop" class="btn-sm" disabled>开始连续 Ping</button>
-            <button id="btnSpeed2M" class="btn-success btn-sm" disabled>测速 2MB</button>
-            <button id="btnSpeed10M" class="btn-success btn-sm" disabled>测速 10MB</button>
+        <div class="chart-wrap">
+          <div class="btn-row" style="margin-bottom: 10px;">
+            <button id="btnPingOnce" class="btn-ghost btn-sm" type="button" disabled>Ping 一次</button>
+            <button id="btnPingLoop" class="btn-sm" type="button" disabled>连续 Ping</button>
+            <button id="btnSpeed2M" class="btn-emerald btn-sm" type="button" disabled>测速 2MB</button>
+            <button id="btnSpeed10M" class="btn-emerald btn-sm" type="button" disabled>测速 10MB</button>
           </div>
-          <canvas id="rttChart" width="460" height="110"></canvas>
-          <div class="mini-note" id="speedDetail">直连成功后可进行连续 Ping 延迟监控和真实带宽吞吐测试。</div>
+          <canvas id="rttChart"></canvas>
+          <div class="progress-track">
+            <div id="speedProgress" class="progress-fill"></div>
+          </div>
+          <div class="mini-note" id="speedDetail" style="margin-top:2px;">打洞连通后可实时监测 RTT 曲线与真实 P2P 带宽。</div>
         </div>
 
-        <!-- 双向消息验证 -->
-        <div>
+        <div class="chat-box">
           <div id="chatLog" class="chat-log">
-            <div class="msg sys">直连建立后，可在此互相发送文字消息验证双向通道</div>
+            <div class="msg sys">直连建立后，可互相发送文字验证双向通信</div>
           </div>
           <div style="display:flex; gap:8px;">
-            <input id="chatInput" type="text" placeholder="输入消息回车发送..." disabled />
-            <button id="btnSendChat" class="btn-sm" disabled style="white-space:nowrap;">发送</button>
+            <input id="chatInput" type="text" placeholder="输入测试消息，回车发送..." disabled />
+            <button id="btnSendChat" class="btn-sm" type="button" disabled style="white-space:nowrap;">发送</button>
           </div>
         </div>
       </div>
 
-      <div id="diagAlert" class="alert alert-warn hidden"></div>
+      <div id="diagAlert" class="callout callout-warn hidden" style="margin-top: 12px;"></div>
     </section>
 
-    <!-- 4. 详细打洞日志与候选记录 -->
+    <!-- 4. 终端风格日志与候选详情 -->
     <section class="card">
-      <div class="card-header">
-        <h2 class="card-title"><span class="step-num">4</span> 打洞过程日志 & 候选详情</h2>
+      <div class="card-head">
+        <h2 class="card-title"><span class="step-badge">4</span> 打洞诊断日志 & 候选详情</h2>
         <div class="btn-row">
-          <button id="btnCopyLog" class="btn-secondary btn-sm">复制日志</button>
-          <button id="btnClearLog" class="btn-secondary btn-sm">清空日志</button>
+          <button id="btnCopyLog" class="btn-ghost btn-sm" type="button">复制日志</button>
+          <button id="btnClearLog" class="btn-ghost btn-sm" type="button">清空</button>
         </div>
       </div>
-      <div id="liveCandWrap" class="hidden" style="margin-bottom:10px;">
-        <div class="stat-label">本次会话收集到的本地 ICE 候选：</div>
-        <div id="sessionCandList" class="candidate-list"></div>
+
+      <div id="liveCandWrap" class="hidden" style="margin-bottom: 12px;">
+        <div class="field-label">本次会话收集到的本地 ICE 候选：</div>
+        <div id="sessionCandList" class="cand-list"></div>
       </div>
-      <div id="logBox" class="log-box"></div>
+
+      <div class="term-window">
+        <div class="term-bar">
+          <div class="term-dots"><span></span><span></span><span></span></div>
+          <span style="font-family:var(--mono); font-size:0.72rem; color:#64748b;">webrtc-ice-telemetry.log</span>
+        </div>
+        <div id="logBox" class="log-box"></div>
+      </div>
     </section>
+
+    <footer class="foot">
+      IPv6 WebRTC P2P Hole-Punching Tester · 零 TURN 中继 · 纯浏览器端到端直连验证
+    </footer>
   </div>
 
   <div id="toast" class="toast"></div>
@@ -725,9 +1211,6 @@ stun:stun.nextcloud.com:443</textarea>
   (() => {
     'use strict';
 
-    // =========================================================================
-    // 工具函数 & DOM 引用
-    // =========================================================================
     const $ = (id) => document.getElementById(id);
 
     const STUN_PRESETS = {
@@ -750,7 +1233,8 @@ stun:stun.nextcloud.com:443</textarea>
     const state = {
       pc: null,
       dc: null,
-      role: null, // 'offer' | 'answer'
+      role: null,
+      detectedPublicV6: '',
       localCandidates: [],
       remoteCandidates: [],
       statsTimer: null,
@@ -774,7 +1258,12 @@ stun:stun.nextcloud.com:443</textarea>
       el.textContent = msg;
       el.classList.add('show');
       clearTimeout(showToast._t);
-      showToast._t = setTimeout(() => el.classList.remove('show'), 2200);
+      showToast._t = setTimeout(() => el.classList.remove('show'), 2300);
+    }
+
+    function setPill(el, cls, text, live = false) {
+      el.className = `pill ${cls}${live ? ' pill-live' : ''}`;
+      el.innerHTML = `<span class="pill-dot"></span><span>${text}</span>`;
     }
 
     function nowTime() {
@@ -818,12 +1307,10 @@ stun:stun.nextcloud.com:443</textarea>
 
     function isPublicIPv6(addr) {
       if (!isIPv6Address(addr)) return false;
-      const low = addr.toLowerCase();
-      return /^[23][0-9a-f]{0,3}:/.test(low);
+      return /^[23][0-9a-f]{0,3}:/.test(addr.toLowerCase());
     }
 
     function parseCandidateLine(candidateStr) {
-      // candidate:foundation component protocol priority ip port typ type [raddr ... rport ...]
       if (!candidateStr) return null;
       const cleaned = candidateStr.replace(/^a=/, '').trim();
       if (!cleaned.startsWith('candidate:')) return null;
@@ -854,29 +1341,17 @@ stun:stun.nextcloud.com:443</textarea>
     }
 
     function candidateMatchesPolicy(parsed, policy) {
-      if (!parsed) return false;
-      // 绝不允许 relay（虽然未配置 TURN，也额外保险过滤）
-      if (parsed.type === 'relay') return false;
-      if (policy === 'ipv6-only') {
-        return parsed.isV6;
-      }
-      if (policy === 'ipv6-public-only') {
-        return parsed.isPublicV6;
-      }
-      if (policy === 'ipv4-only') {
-        return !parsed.isV6 && !parsed.isMdns;
-      }
-      // dual-stack
+      if (!parsed || parsed.type === 'relay') return false;
+      if (policy === 'ipv6-only') return parsed.isV6;
+      if (policy === 'ipv6-public-only') return parsed.isPublicV6;
+      if (policy === 'ipv4-only') return !parsed.isV6 && !parsed.isMdns;
       return true;
     }
 
     function filterSdpByPolicy(sdp, policy) {
       const lines = sdp.split(/\r?\n/);
       const kept = [];
-      let totalCands = 0;
-      let keptCands = 0;
-      let keptV6 = 0;
-      let keptPublicV6 = 0;
+      let totalCands = 0, keptCands = 0, keptV6 = 0, keptPublicV6 = 0;
 
       for (const line of lines) {
         if (line.startsWith('a=candidate:')) {
@@ -892,31 +1367,28 @@ stun:stun.nextcloud.com:443</textarea>
           kept.push(line);
         }
       }
-      return {
-        sdp: kept.join('\r\n'),
-        stats: { totalCands, keptCands, keptV6, keptPublicV6 }
-      };
+      return { sdp: kept.join('\r\n'), stats: { totalCands, keptCands, keptV6, keptPublicV6 } };
     }
 
     function renderCandidateItem(parsed, allowed = true) {
       const div = document.createElement('div');
       div.className = 'cand-item' + (allowed ? '' : ' filtered');
       const addrDisp = parsed.isV6 ? `[${parsed.address}]:${parsed.port}` : `${parsed.address}:${parsed.port}`;
-      const badgeClass = parsed.isPublicV6 ? 'badge-blue' : (parsed.isV6 ? 'badge-yellow' : 'badge-gray');
+      const pillClass = parsed.isPublicV6 ? 'pill-blue' : (parsed.isV6 ? 'pill-amber' : 'pill-gray');
       const typeLabel = parsed.type === 'srflx' ? 'srflx(STUN反射)' : (parsed.type === 'host' ? 'host(本机)' : parsed.type);
       div.innerHTML = `
-        <span><strong>${addrDisp}</strong></span>
+        <span style="color:#f8fafc;"><strong>${addrDisp}</strong></span>
         <span style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
-          <span class="badge ${badgeClass}">${parsed.v6Class}</span>
-          <span class="badge badge-gray">${parsed.protocol.toUpperCase()} · ${typeLabel}</span>
-          ${allowed ? '' : '<span class="badge badge-red">已按策略过滤</span>'}
+          <span class="pill ${pillClass}" style="padding:2px 8px; font-size:0.72rem;">${parsed.v6Class}</span>
+          <span class="pill pill-gray" style="padding:2px 8px; font-size:0.72rem;">${parsed.protocol.toUpperCase()} · ${typeLabel}</span>
+          ${allowed ? '' : '<span class="pill pill-red" style="padding:2px 8px; font-size:0.72rem;">已过滤</span>'}
         </span>
       `;
       return div;
     }
 
     // =========================================================================
-    // 短码压缩与解压（支持 CompressionStream + 纯 Base64URL 回退）
+    // 短码压缩与解压
     // =========================================================================
     function bytesToBase64Url(bytes) {
       let bin = '';
@@ -944,9 +1416,7 @@ stun:stun.nextcloud.com:443</textarea>
           writer.close();
           const compressed = new Uint8Array(await new Response(cs.readable).arrayBuffer());
           return `${tag}Z1:${bytesToBase64Url(compressed)}`;
-        } catch (_) {
-          // fallback
-        }
+        } catch (_) {}
       }
       return `${tag}P1:${bytesToBase64Url(jsonBytes)}`;
     }
@@ -955,7 +1425,6 @@ stun:stun.nextcloud.com:443</textarea>
       const trimmed = (rawText || '').trim().replace(/\s+/g, '');
       const m = trimmed.match(/^(V6[OA])([ZP]1):([A-Za-z0-9\-_]+)$/);
       if (!m) {
-        // 也允许直接粘贴原始 JSON
         if (trimmed.startsWith('{')) return JSON.parse(rawText);
         throw new Error('短码格式不正确，请确认完整复制了 V6O... 或 V6A... 短码');
       }
@@ -963,7 +1432,7 @@ stun:stun.nextcloud.com:443</textarea>
       const bytes = base64UrlToBytes(m[3]);
       if (mode === 'Z1') {
         if (typeof DecompressionStream === 'undefined') {
-          throw new Error('当前浏览器不支持 deflate-raw 解压，请升级浏览器');
+          throw new Error('当前浏览器不支持 deflate-raw 解压');
         }
         const ds = new DecompressionStream('deflate-raw');
         const writer = ds.writable.getWriter();
@@ -1004,6 +1473,7 @@ stun:stun.nextcloud.com:443</textarea>
     async function checkPublicEnv() {
       $('pubIpv6').textContent = '检测中...';
       $('pubIpv4').textContent = '检测中...';
+      state.detectedPublicV6 = '';
 
       const [v6, v4] = await Promise.all([
         detectPublicIP([
@@ -1019,26 +1489,22 @@ stun:stun.nextcloud.com:443</textarea>
       ]);
 
       if (v6.ok) {
-        $('pubIpv6').innerHTML = `<span style="color:#86efac">${v6.ip}</span>`;
+        state.detectedPublicV6 = v6.ip;
+        $('pubIpv6').innerHTML = `<span style="color:#6ee7b7">${v6.ip}</span>`;
         log(`公网 IPv6 探测成功 (${v6.source}): ${v6.ip}`, 'v6');
       } else {
-        $('pubIpv6').innerHTML = `<span style="color:#fca5a5">未检测到公网 IPv6（或访问超时）</span>`;
+        $('pubIpv6').innerHTML = `<span style="color:#fda4af">未检测到公网 IPv6（或访问超时）</span>`;
         log('公网 IPv6 HTTP 探测失败：当前网络可能没有公网 IPv6，或代理/防火墙阻断了 IPv6 出口。', 'warn');
       }
 
-      if (v4.ok) {
-        $('pubIpv4').textContent = v4.ip;
-      } else {
-        $('pubIpv4').textContent = '不可达 / 仅 IPv6 网络';
-      }
+      $('pubIpv4').textContent = v4.ok ? v4.ip : '不可达 / 仅 IPv6 网络';
 
-      // 如果同源部署了 server.js，额外查一下 /api/whoami
       if (location.protocol.startsWith('http')) {
         try {
-          const r = await fetchWithTimeout('/api/whoami', 1800);
+          const r = await fetchWithTimeout('/api/whoami', 1600);
           const info = JSON.parse(r);
           if (info && info.ip) {
-            log(`当前页面由本地信令服务托管，服务器看到的本机来源 IP：${info.ip} (${info.family})`, 'v6');
+            log(`本地信令服务看到的来源 IP：${info.ip} (${info.family})`, 'v6');
           }
         } catch (_) {}
       }
@@ -1047,18 +1513,18 @@ stun:stun.nextcloud.com:443</textarea>
     function getConfiguredStunServers() {
       const preset = $('stunPreset').value;
       if (preset === 'none') return [];
-      const lines = $('stunListInput').value
+      return $('stunListInput').value
         .split(/\r?\n/)
         .map((s) => s.trim())
-        .filter((s) => s.startsWith('stun:') || s.startsWith('stuns:'));
-      return lines.map((urls) => ({ urls }));
+        .filter((s) => s.startsWith('stun:') || s.startsWith('stuns:'))
+        .map((urls) => ({ urls }));
     }
 
     async function probeWebRtcIPv6() {
       const btn = $('btnProbeStun');
       btn.disabled = true;
-      btn.textContent = '正在探测...';
-      $('stunBehavior').textContent = '探测中（约 3 秒）...';
+      btn.textContent = '探测中...';
+      $('stunBehavior').textContent = '正在收集候选（约 3 秒）...';
       $('probeResultWrap').classList.remove('hidden');
       $('probeCandList').innerHTML = '';
 
@@ -1074,11 +1540,7 @@ stun:stun.nextcloud.com:443</textarea>
       await new Promise((resolve) => {
         const timer = setTimeout(resolve, 3500);
         pc.onicecandidate = (e) => {
-          if (!e.candidate) {
-            clearTimeout(timer);
-            resolve();
-            return;
-          }
+          if (!e.candidate) { clearTimeout(timer); resolve(); return; }
           const parsed = parseCandidateLine(e.candidate.candidate);
           if (!parsed) return;
           const key = `${parsed.type}|${parsed.protocol}|${parsed.address}|${parsed.port}`;
@@ -1097,10 +1559,9 @@ stun:stun.nextcloud.com:443</textarea>
       const hostV6 = pubV6.filter((c) => c.type === 'host');
 
       if (pubV6.length === 0) {
-        $('stunBehavior').innerHTML = `<span style="color:#fca5a5">未收集到公网 IPv6 候选</span>`;
-        log('WebRTC 预检未发现任何公网 IPv6 候选！可能原因：无 IPv6 网络、浏览器隐私策略/扩展禁用 WebRTC、或 Clash/VPN 接管了流量。', 'err');
+        $('stunBehavior').innerHTML = `<span style="color:#fda4af">未收集到公网 IPv6 候选</span>`;
+        log('WebRTC 预检未发现任何公网 IPv6 候选！请检查路由器 IPv6 或暂时关闭代理/VPN。', 'err');
       } else {
-        // 检查同一本地 rport 经不同 STUN 反射出的端口是否一致
         const byBasePort = new Map();
         for (const c of srflxV6) {
           const base = `${c.raddr || 'local'}:${c.rport || '0'}`;
@@ -1108,16 +1569,14 @@ stun:stun.nextcloud.com:443</textarea>
           byBasePort.get(base).add(`${c.address}:${c.port}`);
         }
         let multiPort = false;
-        for (const set of byBasePort.values()) {
-          if (set.size > 1) multiPort = true;
-        }
+        for (const set of byBasePort.values()) { if (set.size > 1) multiPort = true; }
 
         if (multiPort) {
-          $('stunBehavior').innerHTML = `<span style="color:#fcd34d">公网 IPv6 可用，但端口映射会变化（对称型，打洞较难）</span>`;
+          $('stunBehavior').innerHTML = `<span style="color:#fcd34d">公网 IPv6 可用，但端口会变化（对称型）</span>`;
         } else if (srflxV6.length > 0) {
-          $('stunBehavior').innerHTML = `<span style="color:#86efac">公网 IPv6 就绪（srflx ${srflxV6.length} 条，端口一致，适合打洞）</span>`;
+          $('stunBehavior').innerHTML = `<span style="color:#6ee7b7">公网 IPv6 就绪（端口一致，极利于打洞）</span>`;
         } else {
-          $('stunBehavior').innerHTML = `<span style="color:#7dd3fc">收集到 ${hostV6.length} 条 host 公网 IPv6（无 srflx 响应）</span>`;
+          $('stunBehavior').innerHTML = `<span style="color:#7dd3fc">收集到 ${hostV6.length} 条 host 公网 IPv6</span>`;
         }
         log(`预检完成：公网 IPv6 候选 ${pubV6.length} 条（host: ${hostV6.length}, srflx: ${srflxV6.length}）。`, 'ok');
       }
@@ -1127,20 +1586,15 @@ stun:stun.nextcloud.com:443</textarea>
     }
 
     // =========================================================================
-    // 2. WebRTC PeerConnection 生命周期与打洞逻辑
+    // 2. WebRTC PeerConnection 生命周期
     // =========================================================================
     function cleanupPeer(silent = false) {
       stopPingLoop();
       clearInterval(state.statsTimer);
       state.statsTimer = null;
-      if (state.dc) {
-        try { state.dc.close(); } catch (_) {}
-        state.dc = null;
-      }
-      if (state.pc) {
-        try { state.pc.close(); } catch (_) {}
-        state.pc = null;
-      }
+      if (state.dc) { try { state.dc.close(); } catch (_) {} state.dc = null; }
+      if (state.pc) { try { state.pc.close(); } catch (_) {} state.pc = null; }
+
       state.localCandidates = [];
       state.remoteCandidates = [];
       state.selectedInfo = null;
@@ -1154,18 +1608,20 @@ stun:stun.nextcloud.com:443</textarea>
       $('diagAlert').classList.add('hidden');
       $('localEndpoint').textContent = '-';
       $('remoteEndpoint').textContent = '-';
+      $('localProtoTag').textContent = '-';
+      $('remoteProtoTag').textContent = '-';
+      $('wireChip').textContent = 'P2P IDLE';
       $('rttSummary').textContent = '-';
       $('speedSummary').textContent = '-';
       $('trafficSummary').textContent = '-';
+      $('speedProgress').style.width = '0%';
       $('iceStateText').textContent = 'new';
       $('pcStateText').textContent = 'new';
       $('dcStateText').textContent = 'closed';
-      $('connBanner').className = 'conn-banner';
+      $('connBanner').className = 'topo-stage';
       $('connHeadline').textContent = '等待建立 P2P 连接...';
-      $('connTypeBadge').className = 'badge badge-gray';
-      $('connTypeBadge').textContent = '未连通';
-      $('globalStatusBadge').className = 'badge badge-gray';
-      $('globalStatusBadge').textContent = '未连接';
+      setPill($('connTypeBadge'), 'pill-gray', '未连通');
+      setPill($('globalStatusBadge'), 'pill-gray', '未连接');
       setInteractiveEnabled(false);
       drawRttChart();
       if (!silent) log('已重置 WebRTC 连接状态。');
@@ -1186,14 +1642,12 @@ stun:stun.nextcloud.com:443</textarea>
 
       const iceServers = getConfiguredStunServers();
       const policy = $('ipPolicy').value;
+      log(`初始化 RTCPeerConnection（角色=${role}，策略=${policy}，STUN=${iceServers.length} 个，无 TURN）...`);
 
-      log(`初始化 RTCPeerConnection（角色=${role}，策略=${policy}，STUN=${iceServers.length} 个，无 TURN 中继）...`);
+      $('wireChip').textContent = 'CHECKING...';
+      setPill($('globalStatusBadge'), 'pill-blue', '正在打洞', true);
 
-      const pc = new RTCPeerConnection({
-        iceServers,
-        iceTransportPolicy: 'all',
-        bundlePolicy: 'max-bundle'
-      });
+      const pc = new RTCPeerConnection({ iceServers, iceTransportPolicy: 'all', bundlePolicy: 'max-bundle' });
       state.pc = pc;
 
       $('liveCandWrap').classList.remove('hidden');
@@ -1211,19 +1665,14 @@ stun:stun.nextcloud.com:443</textarea>
           allowed ? (parsed.isV6 ? 'v6' : '') : 'warn');
       };
 
-      pc.onicegatheringstatechange = () => {
-        log(`ICE 收集状态 -> ${pc.iceGatheringState}`);
-      };
+      pc.onicegatheringstatechange = () => log(`ICE 收集状态 -> ${pc.iceGatheringState}`);
 
       pc.oniceconnectionstatechange = () => {
         const s = pc.iceConnectionState;
         $('iceStateText').textContent = s;
         log(`ICE 连接状态 -> ${s}`, s === 'connected' || s === 'completed' ? 'ok' : (s === 'failed' ? 'err' : ''));
-        if (s === 'connected' || s === 'completed') {
-          updateConnectionStats();
-        } else if (s === 'failed') {
-          showFailureDiagnosis();
-        }
+        if (s === 'connected' || s === 'completed') updateConnectionStats();
+        else if (s === 'failed') showFailureDiagnosis();
       };
 
       pc.onconnectionstatechange = () => {
@@ -1232,18 +1681,13 @@ stun:stun.nextcloud.com:443</textarea>
         log(`PeerConnection 状态 -> ${s}`, s === 'connected' ? 'ok' : (s === 'failed' ? 'err' : ''));
         if (s === 'connected') {
           updateConnectionStats();
-          if (!state.statsTimer) {
-            state.statsTimer = setInterval(updateConnectionStats, 1500);
-          }
-        } else if (s === 'failed' || s === 'disconnected') {
-          if (s === 'failed') showFailureDiagnosis();
+          if (!state.statsTimer) state.statsTimer = setInterval(updateConnectionStats, 1500);
+        } else if (s === 'failed') {
+          showFailureDiagnosis();
         }
       };
 
-      pc.ondatachannel = (e) => {
-        setupDataChannel(e.channel);
-      };
-
+      pc.ondatachannel = (e) => setupDataChannel(e.channel);
       return pc;
     }
 
@@ -1255,10 +1699,9 @@ stun:stun.nextcloud.com:443</textarea>
       dc.onopen = () => {
         $('dcStateText').textContent = 'open';
         setInteractiveEnabled(true);
-        appendChat('sys', 'DataChannel 已打通！可以互相发消息、Ping 或测速。');
+        appendChat('sys', 'DataChannel 已打通！可以互相发消息、Ping 或测速');
         log('DataChannel 已打开（P2P 打洞成功）！', 'ok');
         updateConnectionStats();
-        // 自动发一次 Ping 测试初始延迟
         setTimeout(() => sendPingOnce(), 200);
       };
 
@@ -1269,16 +1712,11 @@ stun:stun.nextcloud.com:443</textarea>
         log('DataChannel 已关闭。', 'warn');
       };
 
-      dc.onerror = (err) => {
-        log('DataChannel 错误：' + (err?.error?.message || err?.message || '未知错误'), 'err');
-      };
+      dc.onerror = (err) => log('DataChannel 错误：' + (err?.error?.message || err?.message || '未知错误'), 'err');
 
       dc.onmessage = (e) => {
-        if (typeof e.data === 'string') {
-          handleControlOrChatMessage(e.data);
-        } else if (e.data instanceof ArrayBuffer) {
-          handleSpeedChunk(e.data.byteLength);
-        }
+        if (typeof e.data === 'string') handleControlOrChatMessage(e.data);
+        else if (e.data instanceof ArrayBuffer) handleSpeedChunk(e.data.byteLength);
       };
     }
 
@@ -1296,26 +1734,17 @@ stun:stun.nextcloud.com:443</textarea>
           clearTimeout(idleTimer);
           pc.removeEventListener('icegatheringstatechange', onState);
           pc.removeEventListener('icecandidate', onCand);
-          log(`候选收集结束（原因：${reason}）`);
+          log(`候选收集结束（${reason}）`);
           resolve();
         };
 
         const maxTimer = setTimeout(() => finish(`达到上限 ${maxWait}ms`), maxWait);
-
-        const onState = () => {
-          if (pc.iceGatheringState === 'complete') finish('全部收集完成');
-        };
-
+        const onState = () => { if (pc.iceGatheringState === 'complete') finish('全部收集完成'); };
         const onCand = (ev) => {
-          if (!ev.candidate) {
-            finish('收到空候选结束符');
-            return;
-          }
-          // 收到候选后，如果已有至少一条符合策略的候选，静默 1.4 秒无新候选就提前结束
-          const hasAllowed = state.localCandidates.some((c) => c.allowed);
-          if (hasAllowed) {
+          if (!ev.candidate) { finish('收到空候选结束符'); return; }
+          if (state.localCandidates.some((c) => c.allowed)) {
             clearTimeout(idleTimer);
-            idleTimer = setTimeout(() => finish('已收集到可用候选且无更多新候选'), 1400);
+            idleTimer = setTimeout(() => finish('已收集到可用候选'), 1400);
           }
         };
 
@@ -1327,134 +1756,19 @@ stun:stun.nextcloud.com:443</textarea>
     function warnIfNoAllowedCandidates(stats, label) {
       const policy = $('ipPolicy').value;
       if (stats.keptCands === 0) {
-        const msg = `警告：${label} 中保留的有效候选为 0 条（总收集 ${stats.totalCands} 条，策略=${policy}）！当前设备可能没有可用 IPv6 地址，无法纯 IPv6 打洞。`;
+        const msg = `警告：${label} 中保留的有效候选为 0 条（共收集 ${stats.totalCands} 条，策略=${policy}）！当前设备可能没有可用 IPv6 地址，无法纯 IPv6 打洞。`;
         log(msg, 'err');
-        showDiagBanner('err', msg + ' 请先点击上方「探测 WebRTC IPv6 候选」排查，或暂时关闭代理/VPN 后重试。');
+        showDiagBanner('err', msg + ' 请先点上方「探测 WebRTC IPv6 候选」排查，或关闭代理/VPN 后重试。');
         showToast('未收集到符合策略的 IPv6 候选！');
         return false;
       }
-      log(`${label} 打包完成：共 ${stats.totalCands} 条候选，按策略保留 ${stats.keptCands} 条（其中公网 IPv6: ${stats.keptPublicV6} 条）。`, 'ok');
+      log(`${label} 打包完成：共 ${stats.totalCands} 条候选，保留 ${stats.keptCands} 条（公网 IPv6: ${stats.keptPublicV6} 条）。`, 'ok');
       return true;
-    }
-
-    // 手动模式：1. 发起方创建 Offer
-    async function handleCreateOffer() {
-      const btn = $('btnCreateOffer');
-      btn.disabled = true;
-      btn.textContent = '正在收集 IPv6 候选...';
-      try {
-        const pc = createPeerConnection('offer');
-        const dc = pc.createDataChannel('ipv6-p2p-test', { ordered: true });
-        setupDataChannel(dc);
-
-        const offer = await pc.createOffer();
-        await pc.setLocalDescription(offer);
-        await waitIceGathering(pc);
-
-        const policy = $('ipPolicy').value;
-        const filtered = filterSdpByPolicy(pc.localDescription.sdp, policy);
-        warnIfNoAllowedCandidates(filtered.stats, 'Offer');
-
-        const code = await encodeSignalPayload({
-          type: 'offer',
-          policy,
-          sdp: filtered.sdp
-        });
-        $('offerOutput').value = code;
-        $('btnCopyOffer').disabled = false;
-        showToast(`邀请码已生成（${code.length} 字符），请复制发给另一台设备`);
-      } catch (err) {
-        log('生成 Offer 失败：' + err.message, 'err');
-        showToast('生成失败：' + err.message);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = '1. 生成打洞邀请码 (Offer)';
-      }
-    }
-
-    // 手动模式：2. 应答方解析 Offer 并生成 Answer
-    async function handleAcceptOffer() {
-      const raw = $('offerInput').value.trim();
-      if (!raw) {
-        showToast('请先粘贴发起方的邀请短码');
-        return;
-      }
-      const btn = $('btnAcceptOffer');
-      btn.disabled = true;
-      btn.textContent = '解析并收集 IPv6 候选...';
-      try {
-        const payload = await decodeSignalPayload(raw);
-        if (payload.type !== 'offer' || !payload.sdp) {
-          throw new Error('这不是有效的邀请短码 (Offer)');
-        }
-        if (payload.policy && payload.policy !== $('ipPolicy').value) {
-          log(`对方使用的策略为 ${payload.policy}，已自动同步本端策略保持一致。`, 'warn');
-          $('ipPolicy').value = payload.policy;
-        }
-        const policy = $('ipPolicy').value;
-        const remoteFiltered = filterSdpByPolicy(payload.sdp, policy);
-        logRemoteCandidatesFromSdp(remoteFiltered.sdp);
-
-        const pc = createPeerConnection('answer');
-        await pc.setRemoteDescription({ type: 'offer', sdp: remoteFiltered.sdp });
-
-        const answer = await pc.createAnswer();
-        await pc.setLocalDescription(answer);
-        await waitIceGathering(pc);
-
-        const localFiltered = filterSdpByPolicy(pc.localDescription.sdp, policy);
-        warnIfNoAllowedCandidates(localFiltered.stats, 'Answer');
-
-        const code = await encodeSignalPayload({
-          type: 'answer',
-          policy,
-          sdp: localFiltered.sdp
-        });
-        $('answerOutput').value = code;
-        $('btnCopyAnswer').disabled = false;
-        showToast('应答码已生成！请复制发回发起方，保持本页面打开等待直连');
-      } catch (err) {
-        log('解析 Offer / 生成 Answer 失败：' + err.message, 'err');
-        showToast('失败：' + err.message);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = '2. 解析并生成应答码 (Answer)';
-      }
-    }
-
-    // 手动模式：3. 发起方应用 Answer 开始打洞
-    async function handleApplyAnswer() {
-      if (!state.pc || state.role !== 'offer') {
-        showToast('请先点击第 1 步「生成打洞邀请码」');
-        return;
-      }
-      const raw = $('answerInput').value.trim();
-      if (!raw) {
-        showToast('请先粘贴对方发回的应答短码');
-        return;
-      }
-      try {
-        const payload = await decodeSignalPayload(raw);
-        if (payload.type !== 'answer' || !payload.sdp) {
-          throw new Error('这不是有效的应答短码 (Answer)');
-        }
-        const policy = $('ipPolicy').value;
-        const remoteFiltered = filterSdpByPolicy(payload.sdp, policy);
-        logRemoteCandidatesFromSdp(remoteFiltered.sdp);
-
-        await state.pc.setRemoteDescription({ type: 'answer', sdp: remoteFiltered.sdp });
-        log('已应用对方应答 SDP，开始双向 ICE / UDP 打洞探测...', 'v6');
-        showToast('已开始打洞连接，请等待几秒...');
-      } catch (err) {
-        log('应用 Answer 失败：' + err.message, 'err');
-        showToast('失败：' + err.message);
-      }
     }
 
     function logRemoteCandidatesFromSdp(sdp) {
       state.remoteCandidates = [];
-      const lines = sdp.split(/\r?\n/);
-      for (const line of lines) {
+      for (const line of sdp.split(/\r?\n/)) {
         if (line.startsWith('a=candidate:')) {
           const parsed = parseCandidateLine(line);
           if (parsed) {
@@ -1469,8 +1783,97 @@ stun:stun.nextcloud.com:443</textarea>
       }
     }
 
+    // 手动短码流程
+    async function handleCreateOffer() {
+      const btn = $('btnCreateOffer');
+      btn.disabled = true;
+      btn.textContent = '正在收集 IPv6 候选...';
+      try {
+        const pc = createPeerConnection('offer');
+        const dc = pc.createDataChannel('ipv6-p2p-test', { ordered: true });
+        setupDataChannel(dc);
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
+        await waitIceGathering(pc);
+
+        const policy = $('ipPolicy').value;
+        const filtered = filterSdpByPolicy(pc.localDescription.sdp, policy);
+        warnIfNoAllowedCandidates(filtered.stats, 'Offer');
+
+        const code = await encodeSignalPayload({ type: 'offer', policy, sdp: filtered.sdp });
+        $('offerOutput').value = code;
+        $('btnCopyOffer').disabled = false;
+        showToast(`邀请码已生成（${code.length} 字符），请复制发给另一台设备`);
+      } catch (err) {
+        log('生成 Offer 失败：' + err.message, 'err');
+        showToast('生成失败：' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '1. 生成打洞邀请码';
+      }
+    }
+
+    async function handleAcceptOffer() {
+      const raw = $('offerInput').value.trim();
+      if (!raw) { showToast('请先粘贴发起方的邀请短码'); return; }
+      const btn = $('btnAcceptOffer');
+      btn.disabled = true;
+      btn.textContent = '解析并收集 IPv6 候选...';
+      try {
+        const payload = await decodeSignalPayload(raw);
+        if (payload.type !== 'offer' || !payload.sdp) throw new Error('这不是有效的邀请短码 (Offer)');
+        if (payload.policy && payload.policy !== $('ipPolicy').value) {
+          log(`对方策略为 ${payload.policy}，已自动同步保持一致。`, 'warn');
+          $('ipPolicy').value = payload.policy;
+        }
+        const policy = $('ipPolicy').value;
+        const remoteFiltered = filterSdpByPolicy(payload.sdp, policy);
+        logRemoteCandidatesFromSdp(remoteFiltered.sdp);
+
+        const pc = createPeerConnection('answer');
+        await pc.setRemoteDescription({ type: 'offer', sdp: remoteFiltered.sdp });
+        const answer = await pc.createAnswer();
+        await pc.setLocalDescription(answer);
+        await waitIceGathering(pc);
+
+        const localFiltered = filterSdpByPolicy(pc.localDescription.sdp, policy);
+        warnIfNoAllowedCandidates(localFiltered.stats, 'Answer');
+
+        const code = await encodeSignalPayload({ type: 'answer', policy, sdp: localFiltered.sdp });
+        $('answerOutput').value = code;
+        $('btnCopyAnswer').disabled = false;
+        showToast('应答码已生成！请复制发回发起方并保持本页在前台');
+      } catch (err) {
+        log('解析 Offer 失败：' + err.message, 'err');
+        showToast('失败：' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '2. 解析并生成应答码';
+      }
+    }
+
+    async function handleApplyAnswer() {
+      if (!state.pc || state.role !== 'offer') { showToast('请先生成邀请码'); return; }
+      const raw = $('answerInput').value.trim();
+      if (!raw) { showToast('请先粘贴对方发回的应答短码'); return; }
+      try {
+        const payload = await decodeSignalPayload(raw);
+        if (payload.type !== 'answer' || !payload.sdp) throw new Error('这不是有效的应答短码 (Answer)');
+        const policy = $('ipPolicy').value;
+        const remoteFiltered = filterSdpByPolicy(payload.sdp, policy);
+        logRemoteCandidatesFromSdp(remoteFiltered.sdp);
+
+        await state.pc.setRemoteDescription({ type: 'answer', sdp: remoteFiltered.sdp });
+        log('已应用对方应答 SDP，开始双向 ICE / UDP 打洞探测...', 'v6');
+        showToast('已开始打洞连接，请稍候...');
+      } catch (err) {
+        log('应用 Answer 失败：' + err.message, 'err');
+        showToast('失败：' + err.message);
+      }
+    }
+
     // =========================================================================
-    // 3. 房间自动配对模式（支持 ntfy.sh 公网免部署信令 + 自定义 server.js 信令）
+    // 3. 房间自动配对（ntfy.sh + 自定义 server.js）
     // =========================================================================
     function sanitizeRoomCode(raw) {
       return (raw || '').trim().replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32);
@@ -1495,15 +1898,13 @@ stun:stun.nextcloud.com:443</textarea>
     }
 
     async function postSignal(room, payload) {
-      const provider = $('signalProvider').value;
-      if (provider === 'ntfy') {
+      if ($('signalProvider').value === 'ntfy') {
         const topic = getNtfyTopic(room);
-        const body = JSON.stringify({ ...payload, from: state.clientId });
         const res = await fetch(`https://ntfy.sh/${encodeURIComponent(topic)}`, {
           method: 'POST',
-          body
+          body: JSON.stringify({ ...payload, from: state.clientId })
         });
-        if (!res.ok) throw new Error('ntfy.sh 信令发送失败 HTTP ' + res.status);
+        if (!res.ok) throw new Error('ntfy.sh 发送失败 HTTP ' + res.status);
         return;
       }
       const base = getSignalBaseUrl();
@@ -1516,10 +1917,7 @@ stun:stun.nextcloud.com:443</textarea>
     }
 
     function leaveRoom(silent = false) {
-      if (state.roomEventSource) {
-        state.roomEventSource.close();
-        state.roomEventSource = null;
-      }
+      if (state.roomEventSource) { state.roomEventSource.close(); state.roomEventSource = null; }
       state.roomJoined = false;
       state.roomHandshakeStarted = false;
       state.roomId = null;
@@ -1535,8 +1933,8 @@ stun:stun.nextcloud.com:443</textarea>
       try {
         if (msg.type === 'offer') {
           state.roomHandshakeStarted = true;
-          log('收到房间对端的 Offer，正在自动应答并执行 IPv6 打洞...', 'v6');
-          $('roomStatusText').textContent = '收到对端 Offer，正在收集本机 IPv6 候选并应答...';
+          log('收到房间对端 Offer，正在自动应答并打洞...', 'v6');
+          $('roomStatusText').textContent = '收到对端邀请，正在收集本机 IPv6 候选并应答...';
           const payload = msg.code ? await decodeSignalPayload(msg.code) : msg;
           if (payload.policy) $('ipPolicy').value = payload.policy;
           const policy = $('ipPolicy').value;
@@ -1555,7 +1953,7 @@ stun:stun.nextcloud.com:443</textarea>
           await postSignal(room, { type: 'answer', to: msg.from || '', code });
           $('roomStatusText').textContent = '已发送应答，正在执行 IPv6 打洞...';
         } else if (msg.type === 'answer' && state.pc && state.role === 'offer') {
-          log('收到房间对端的 Answer，开始双向打洞！', 'v6');
+          log('收到房间对端 Answer，开始双向打洞！', 'v6');
           const payload = msg.code ? await decodeSignalPayload(msg.code) : msg;
           const policy = $('ipPolicy').value;
           const remoteFiltered = filterSdpByPolicy(payload.sdp, policy);
@@ -1568,20 +1966,12 @@ stun:stun.nextcloud.com:443</textarea>
       }
     }
 
-    async function joinRoom() {
-      const provider = $('signalProvider').value;
+    function joinRoom() {
       const room = sanitizeRoomCode($('roomIdInput').value);
-      if (!room) {
-        showToast('请输入有效的房间号（字母或数字）');
-        return;
-      }
+      if (!room) { showToast('请输入有效的房间号'); return; }
       $('roomIdInput').value = room;
-
-      if (provider === 'ntfy') {
-        joinRoomViaNtfy(room);
-      } else {
-        joinRoomViaCustomServer(room);
-      }
+      if ($('signalProvider').value === 'ntfy') joinRoomViaNtfy(room);
+      else joinRoomViaCustomServer(room);
     }
 
     function joinRoomViaNtfy(room) {
@@ -1593,8 +1983,8 @@ stun:stun.nextcloud.com:443</textarea>
 
       $('btnJoinRoom').disabled = true;
       $('btnLeaveRoom').disabled = false;
-      $('roomStatusText').textContent = `正在连接公网信令房间 "${room}" (ntfy.sh)...`;
-      log(`正在加入公网信令房间 "${room}"（仅握手，数据走纯 P2P）...`);
+      $('roomStatusText').textContent = `正在连接公网信令房间 "${room}" ...`;
+      log(`正在加入公网信令房间 "${room}"（仅握手，数据纯 P2P）...`);
 
       const topic = getNtfyTopic(room);
       const es = new EventSource(`https://ntfy.sh/${encodeURIComponent(topic)}/sse`);
@@ -1602,30 +1992,26 @@ stun:stun.nextcloud.com:443</textarea>
 
       es.onopen = async () => {
         if (!state.roomJoined) return;
-        $('roomStatusText').textContent = `已加入房间 "${room}"，等待另一台设备加入...（如另一台已在房间，将立即自动配对）`;
-        log(`公网信令连接成功，房间号：${room}`, 'ok');
-        try {
-          await postSignal(room, { type: 'hello', ts: Date.now() });
-        } catch (err) {
-          log('发送加入通知失败：' + err.message, 'err');
-        }
+        $('roomStatusText').textContent = `已加入房间 "${room}"，等待另一台设备加入...`;
+        log(`公网信令已就绪，房间号：${room}`, 'ok');
+        try { await postSignal(room, { type: 'hello', ts: Date.now() }); }
+        catch (err) { log('发送加入通知失败：' + err.message, 'err'); }
       };
 
       es.onmessage = async (e) => {
-        let envelope;
-        try { envelope = JSON.parse(e.data); } catch (_) { return; }
-        if (envelope.event !== 'message' || !envelope.message) return;
-        if (envelope.time && envelope.time < state.roomJoinedAtSec) return;
+        let env;
+        try { env = JSON.parse(e.data); } catch (_) { return; }
+        if (env.event !== 'message' || !env.message) return;
+        if (env.time && env.time < state.roomJoinedAtSec) return;
 
         let msg;
-        try { msg = JSON.parse(envelope.message); } catch (_) { return; }
+        try { msg = JSON.parse(env.message); } catch (_) { return; }
         if (!msg || msg.from === state.clientId) return;
         if (msg.to && msg.to !== state.clientId) return;
 
         if (msg.type === 'hello') {
           log(`发现房间内的另一台设备 (${msg.from})！`, 'v6');
           if (!state.roomHandshakeStarted) {
-            // 先在房间内或收到 hello 时，若尚未开始握手，立刻回一个 hello_ack 并协商发起方
             await postSignal(room, { type: 'hello_ack', to: msg.from });
             if (state.clientId > msg.from) {
               state.roomHandshakeStarted = true;
@@ -1648,16 +2034,13 @@ stun:stun.nextcloud.com:443</textarea>
 
       es.onerror = () => {
         if (!state.roomJoined) return;
-        log('公网信令连接波动，浏览器将自动重连；如当前网络屏蔽了 ntfy.sh，请切换上方「短码配对」模式。', 'warn');
+        log('公网信令连接波动，正在重连；如被网络拦截可切到「短码配对」模式。', 'warn');
       };
     }
 
     function joinRoomViaCustomServer(room) {
       const base = getSignalBaseUrl();
-      if (!base) {
-        showToast('当前以本地文件打开，请切换为「公网免部署信令 (ntfy.sh)」或填写信令地址');
-        return;
-      }
+      if (!base) { showToast('本地文件请切到 ntfy.sh 或填写自定义信令地址'); return; }
 
       leaveRoom(true);
       state.roomId = room;
@@ -1665,35 +2048,21 @@ stun:stun.nextcloud.com:443</textarea>
       $('btnJoinRoom').disabled = true;
       $('btnLeaveRoom').disabled = false;
       $('roomStatusText').textContent = `正在连接自建信令房间 "${room}" ...`;
-      log(`正在加入自建信令房间 "${room}" (${base})...`);
 
-      const url = `${base}/api/signal/stream?room=${encodeURIComponent(room)}&client=${encodeURIComponent(state.clientId)}`;
-      const es = new EventSource(url);
+      const es = new EventSource(`${base}/api/signal/stream?room=${encodeURIComponent(room)}&client=${encodeURIComponent(state.clientId)}`);
       state.roomEventSource = es;
 
       es.addEventListener('joined', (e) => {
         const data = JSON.parse(e.data);
-        $('roomStatusText').textContent = `已加入房间 "${room}"（当前在线 ${data.peers} 人）。${data.peers < 2 ? '等待另一台设备加入...' : '发现对端，准备自动发起打洞...'}`;
-        log(`已加入房间 "${room}"，当前人数：${data.peers}`, 'ok');
-        if (data.shouldOffer) {
-          startRoomOffer(room, '');
-        }
+        $('roomStatusText').textContent = `已加入房间 "${room}"（在线 ${data.peers} 人）`;
+        log(`已加入自建信令房间 "${room}"，人数：${data.peers}`, 'ok');
+        if (data.shouldOffer) startRoomOffer(room, '');
       });
-
-      es.addEventListener('peer-joined', () => {
-        $('roomStatusText').textContent = `房间 "${room}" 已有另一台设备加入，等待/开始信令交换...`;
-        log('房间内有新设备加入！', 'v6');
-      });
-
-      es.addEventListener('signal', async (e) => {
-        const msg = JSON.parse(e.data);
-        await handleIncomingRoomSignal(room, msg);
-      });
-
+      es.addEventListener('peer-joined', () => log('房间内有新设备加入！', 'v6'));
+      es.addEventListener('signal', async (e) => handleIncomingRoomSignal(room, JSON.parse(e.data)));
       es.onerror = () => {
         if (!state.roomJoined) return;
-        $('roomStatusText').textContent = '自建信令服务连接失败或已断开（可切换为 ntfy.sh 公网信令或短码配对）。';
-        log('自建信令连接失败，请确认 server.js 正在运行，或改用「公网免部署信令 (ntfy.sh)」/「短码配对」。', 'err');
+        $('roomStatusText').textContent = '自建信令连接失败，请确认 server.js 运行中或切换为 ntfy.sh。';
         leaveRoom(true);
       };
     }
@@ -1721,32 +2090,23 @@ stun:stun.nextcloud.com:443</textarea>
     }
 
     // =========================================================================
-    // 4. 实时链路统计（getStats）与失败诊断
+    // 4. 实时链路统计与失败诊断
     // =========================================================================
     async function updateConnectionStats() {
       if (!state.pc) return;
       try {
         const stats = await state.pc.getStats();
-        let selectedPair = null;
-        let selectedPairId = null;
+        let selectedPair = null, selectedPairId = null;
 
-        stats.forEach((report) => {
-          if (report.type === 'transport' && report.selectedCandidatePairId) {
-            selectedPairId = report.selectedCandidatePairId;
-          }
+        stats.forEach((r) => {
+          if (r.type === 'transport' && r.selectedCandidatePairId) selectedPairId = r.selectedCandidatePairId;
         });
-
-        if (selectedPairId) {
-          selectedPair = stats.get(selectedPairId);
-        }
+        if (selectedPairId) selectedPair = stats.get(selectedPairId);
         if (!selectedPair) {
-          stats.forEach((report) => {
-            if (report.type === 'candidate-pair' && (report.selected || (report.nominated && report.state === 'succeeded'))) {
-              selectedPair = report;
-            }
+          stats.forEach((r) => {
+            if (r.type === 'candidate-pair' && (r.selected || (r.nominated && r.state === 'succeeded'))) selectedPair = r;
           });
         }
-
         if (!selectedPair) return;
 
         const local = stats.get(selectedPair.localCandidateId);
@@ -1759,43 +2119,41 @@ stun:stun.nextcloud.com:443</textarea>
         const rV6 = isIPv6Address(rAddr);
         const bothV6 = lV6 && rV6;
 
-        const lStr = `${lV6 ? `[${lAddr}]` : lAddr}:${local.port || '?'} (${local.protocol || '?'} / ${local.candidateType || '?'})`;
-        const rStr = `${rV6 ? `[${rAddr}]` : rAddr}:${remote.port || '?'} (${remote.protocol || '?'} / ${remote.candidateType || '?'})`;
+        const lStr = `${lV6 ? `[${lAddr}]` : lAddr}:${local.port || '?'}`;
+        const rStr = `${rV6 ? `[${rAddr}]` : rAddr}:${remote.port || '?'}`;
 
         $('localEndpoint').textContent = lStr;
         $('remoteEndpoint').textContent = rStr;
+        $('localProtoTag').textContent = `${(local.protocol || '?').toUpperCase()} · ${local.candidateType || '?'}`;
+        $('remoteProtoTag').textContent = `${(remote.protocol || '?').toUpperCase()} · ${remote.candidateType || '?'}`;
 
         const proto = (local.protocol || 'udp').toUpperCase();
         const sent = formatBytes(selectedPair.bytesSent || 0);
         const recv = formatBytes(selectedPair.bytesReceived || 0);
         const iceRtt = typeof selectedPair.currentRoundTripTime === 'number'
-          ? `ICE RTT ${(selectedPair.currentRoundTripTime * 1000).toFixed(1)} ms`
+          ? `${(selectedPair.currentRoundTripTime * 1000).toFixed(1)} ms`
           : '';
-        $('trafficSummary').textContent = `${proto} · 发 ${sent} / 收 ${recv}${iceRtt ? ' · ' + iceRtt : ''}`;
+        $('trafficSummary').textContent = `${proto} · 发 ${sent} / 收 ${recv}`;
 
         const banner = $('connBanner');
-        const badge = $('connTypeBadge');
-        const gBadge = $('globalStatusBadge');
-
         if (bothV6) {
-          banner.className = 'conn-banner connected-v6';
+          banner.className = 'topo-stage state-v6';
           $('connHeadline').textContent = 'IPv6 P2P 打洞直连成功！';
-          badge.className = 'badge badge-green';
-          badge.textContent = '纯 IPv6 直连';
-          gBadge.className = 'badge badge-green';
-          gBadge.textContent = 'IPv6 直连成功';
+          $('wireChip').textContent = iceRtt ? `IPv6 · ${iceRtt}` : 'IPv6 DIRECT';
+          setPill($('connTypeBadge'), 'pill-green', '纯 IPv6 直连', true);
+          setPill($('globalStatusBadge'), 'pill-green', 'IPv6 直连成功', true);
         } else {
-          banner.className = 'conn-banner connected-v4';
+          banner.className = 'topo-stage state-v4';
           $('connHeadline').textContent = '已建立 P2P 直连（当前生效为 IPv4）';
-          badge.className = 'badge badge-yellow';
-          badge.textContent = 'IPv4 直连';
-          gBadge.className = 'badge badge-yellow';
-          gBadge.textContent = 'IPv4 已连接';
+          $('wireChip').textContent = iceRtt ? `IPv4 · ${iceRtt}` : 'IPv4 DIRECT';
+          setPill($('connTypeBadge'), 'pill-amber', 'IPv4 直连', true);
+          setPill($('globalStatusBadge'), 'pill-amber', 'IPv4 已连接', true);
         }
 
-        if (!state.selectedInfo || state.selectedInfo !== `${lStr}|${rStr}`) {
-          state.selectedInfo = `${lStr}|${rStr}`;
-          log(`生效直连线路：本端 ${lStr} ⇄ 对端 ${rStr}`, bothV6 ? 'ok' : 'warn');
+        const sig = `${lStr}|${rStr}`;
+        if (state.selectedInfo !== sig) {
+          state.selectedInfo = sig;
+          log(`生效直连线路：本端 ${lStr} (${local.candidateType}) ⇄ 对端 ${rStr} (${remote.candidateType})`, bothV6 ? 'ok' : 'warn');
           $('diagAlert').classList.add('hidden');
         }
       } catch (err) {
@@ -1803,48 +2161,41 @@ stun:stun.nextcloud.com:443</textarea>
       }
     }
 
-    function showDiagBanner(type, text) {
+    function showDiagBanner(type, html) {
       const box = $('diagAlert');
-      box.className = `alert alert-${type}`;
-      box.innerHTML = text;
+      box.className = `callout callout-${type}`;
+      box.innerHTML = html;
       box.classList.remove('hidden');
     }
 
     function showFailureDiagnosis() {
-      $('connBanner').className = 'conn-banner failed';
+      $('connBanner').className = 'topo-stage state-failed';
       $('connHeadline').textContent = 'IPv6 P2P 打洞失败';
-      $('connTypeBadge').className = 'badge badge-red';
-      $('connTypeBadge').textContent = '连接失败';
-      $('globalStatusBadge').className = 'badge badge-red';
-      $('globalStatusBadge').textContent = '打洞失败';
+      $('wireChip').textContent = 'FAILED';
+      setPill($('connTypeBadge'), 'pill-red', '连接失败');
+      setPill($('globalStatusBadge'), 'pill-red', '打洞失败');
 
-      const localAllowed = state.localCandidates.filter((c) => c.allowed);
-      const localV6 = localAllowed.filter((c) => c.parsed.isV6);
+      const localV6 = state.localCandidates.filter((c) => c.allowed && c.parsed.isV6);
       const remoteV6 = state.remoteCandidates.filter((c) => c.isV6);
 
       const reasons = [];
-      if (localV6.length === 0) {
-        reasons.push('• <b>本端未收集到 IPv6 候选</b>：检查当前设备是否拿到公网 IPv6，或是否开启了代理/VPN（Clash 等常会接管或关闭 IPv6）。');
-      }
-      if (remoteV6.length === 0) {
-        reasons.push('• <b>对端未提供 IPv6 候选</b>：检查另一台设备的 IPv6 网络或代理设置。');
-      }
+      if (localV6.length === 0) reasons.push('• <b>本端未收集到 IPv6 候选</b>：检查路由器是否分配公网 IPv6，或关闭 Clash/VPN 等代理软件。');
+      if (remoteV6.length === 0) reasons.push('• <b>对端未提供 IPv6 候选</b>：检查另一台设备的 IPv6 网络或代理设置。');
       if (localV6.length > 0 && remoteV6.length > 0) {
-        reasons.push('• <b>双方都有公网 IPv6，但双向 UDP 打洞超时</b>：常见原因包括：① 路由器/光猫启用了严格 IPv6 防火墙（SPI 拒绝非本机发起的入站包且映射策略过严）；② 运营商或校园网限制了端到端 UDP 互通；③ 其中一端网络为对称型端口映射；④ 交换短码间隔时间太久导致 NAT/防火墙映射会话过期（建议 30 秒内完成复制粘贴）。');
-        reasons.push('• <b>建议排查</b>：① 关闭手机和电脑上的代理/VPN 后再测；② 在上方切换为「双栈对比」看看 IPv4 能否连通；③ 检查光猫/路由器后台的 IPv6 防火墙设置（一般改为「低」或关闭严格 SPI 即可大幅提升打洞成功率）。');
+        reasons.push('• <b>双方都有公网 IPv6，但双向 UDP 打洞超时</b>：常见原因包括 ① 路由器/光猫开启了严格 IPv6 防火墙（SPI）；② 运营商或校园网限制了端到端 UDP 互通；③ 其中一端为对称型端口映射。');
+        reasons.push('• <b>排查建议</b>：① 彻底关闭双端代理/VPN 再测；② 切换「双栈对比」对比 IPv4 是否能通；③ 在路由器后台将 IPv6 防火墙设为「低/关闭」。');
       }
-
-      showDiagBanner('err', `<strong>打洞失败原因分析：</strong><br/>${reasons.join('<br/>')}`);
+      showDiagBanner('err', `<strong>打洞失败诊断：</strong><br/>${reasons.join('<br/>')}`);
     }
 
     // =========================================================================
-    // 5. Ping 延迟、吞吐测速、双向聊天
+    // 5. Ping、高清 Retina 折线图、吞吐测速、双向消息
     // =========================================================================
     function appendChat(who, text) {
       const box = $('chatLog');
       const div = document.createElement('div');
       div.className = 'msg ' + who;
-      div.textContent = who === 'sys' ? text : `${who === 'me' ? '我' : '对端'}: ${text}`;
+      div.textContent = who === 'sys' ? text : text;
       box.appendChild(div);
       box.scrollTop = box.scrollHeight;
     }
@@ -1871,17 +2222,14 @@ stun:stun.nextcloud.com:443</textarea>
       } else {
         sendPingOnce();
         state.pingTimer = setInterval(sendPingOnce, 800);
-        $('btnPingLoop').textContent = '停止连续 Ping';
-        $('btnPingLoop').className = 'btn-danger btn-sm';
+        $('btnPingLoop').textContent = '停止 Ping';
+        $('btnPingLoop').className = 'btn-rose btn-sm';
       }
     }
 
     function stopPingLoop() {
-      if (state.pingTimer) {
-        clearInterval(state.pingTimer);
-        state.pingTimer = null;
-      }
-      $('btnPingLoop').textContent = '开始连续 Ping';
+      if (state.pingTimer) { clearInterval(state.pingTimer); state.pingTimer = null; }
+      $('btnPingLoop').textContent = '连续 Ping';
       $('btnPingLoop').className = 'btn-sm';
     }
 
@@ -1892,49 +2240,100 @@ stun:stun.nextcloud.com:443</textarea>
       const min = Math.min(...arr);
       const max = Math.max(...arr);
       const avg = arr.reduce((a, b) => a + b, 0) / arr.length;
-      $('rttSummary').textContent = `${rttMs.toFixed(1)} ms（均 ${avg.toFixed(1)} / 最小 ${min.toFixed(1)} / 最大 ${max.toFixed(1)}）`;
+      $('rttSummary').innerHTML = `${rttMs.toFixed(1)} <span style="font-size:0.76rem; color:#94a3b8; font-weight:500;">ms (均 ${avg.toFixed(1)} / 低 ${min.toFixed(1)} / 高 ${max.toFixed(1)})</span>`;
       drawRttChart();
     }
 
     function drawRttChart() {
       const canvas = $('rttChart');
-      const ctx = canvas.getContext('2d');
-      const w = canvas.width, h = canvas.height;
-      ctx.clearRect(0, 0, w, h);
+      const rect = canvas.getBoundingClientRect();
+      const cssW = Math.max(260, Math.floor(rect.width || 440));
+      const cssH = 124;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-      ctx.strokeStyle = 'rgba(142, 161, 199, 0.16)';
+      if (canvas.width !== cssW * dpr || canvas.height !== cssH * dpr) {
+        canvas.width = cssW * dpr;
+        canvas.height = cssH * dpr;
+      }
+
+      const ctx = canvas.getContext('2d');
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, cssW, cssH);
+
+      // 背景水平参考线
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.10)';
       ctx.lineWidth = 1;
       for (let i = 1; i <= 3; i++) {
-        const y = (h / 4) * i;
-        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+        const y = Math.round((cssH / 4) * i) + 0.5;
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(cssW, y); ctx.stroke();
       }
 
       const data = state.rttHistory;
       if (data.length === 0) {
         ctx.fillStyle = '#64748b';
         ctx.font = '12px sans-serif';
-        ctx.fillText('尚无 Ping 数据', 14, h / 2 + 4);
+        ctx.textAlign = 'center';
+        ctx.fillText('连通后自动绘制实时 Ping 延迟曲线', cssW / 2, cssH / 2 + 4);
+        ctx.restore();
         return;
       }
 
-      const maxVal = Math.max(50, Math.max(...data) * 1.25);
-      const stepX = w / Math.max(1, data.length - 1);
+      const maxVal = Math.max(40, Math.max(...data) * 1.25);
+      const padTop = 22, padBottom = 14, padX = 10;
+      const plotH = cssH - padTop - padBottom;
+      const plotW = cssW - padX * 2;
+      const stepX = data.length > 1 ? plotW / (data.length - 1) : 0;
 
+      const pts = data.map((v, i) => ({
+        x: data.length === 1 ? cssW / 2 : padX + i * stepX,
+        y: padTop + plotH - (v / maxVal) * plotH
+      }));
+
+      // 渐变面积填充
+      if (pts.length > 1) {
+        const grad = ctx.createLinearGradient(0, padTop, 0, cssH - padBottom);
+        grad.addColorStop(0, 'rgba(56, 189, 248, 0.34)');
+        grad.addColorStop(1, 'rgba(56, 189, 248, 0.01)');
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, cssH - padBottom);
+        pts.forEach((p) => ctx.lineTo(p.x, p.y));
+        ctx.lineTo(pts[pts.length - 1].x, cssH - padBottom);
+        ctx.closePath();
+        ctx.fillStyle = grad;
+        ctx.fill();
+      }
+
+      // 发光主折线
       ctx.beginPath();
-      data.forEach((v, idx) => {
-        const x = data.length === 1 ? w / 2 : idx * stepX;
-        const y = h - 14 - (v / maxVal) * (h - 28);
-        if (idx === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      });
+      pts.forEach((p, idx) => idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
       ctx.strokeStyle = '#38bdf8';
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 2.2;
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
       ctx.stroke();
 
+      // 最新点高亮圆
+      const last = pts[pts.length - 1];
+      ctx.beginPath();
+      ctx.arc(last.x, last.y, 4, 0, Math.PI * 2);
+      ctx.fillStyle = '#34d399';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(last.x, last.y, 8, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(52, 211, 153, 0.25)';
+      ctx.fill();
+
+      // 顶部文字标注
       ctx.fillStyle = '#94a3b8';
       ctx.font = '11px monospace';
-      ctx.fillText(`MAX ${maxVal.toFixed(0)}ms`, 8, 14);
-      ctx.fillText(`最新 ${data[data.length - 1].toFixed(1)}ms`, w - 96, 14);
+      ctx.textAlign = 'left';
+      ctx.fillText(`SCALE ${maxVal.toFixed(0)}ms`, 8, 14);
+      ctx.fillStyle = '#7dd3fc';
+      ctx.textAlign = 'right';
+      ctx.fillText(`NOW ${data[data.length - 1].toFixed(1)}ms`, cssW - 8, 14);
+
+      ctx.restore();
     }
 
     async function runSpeedTest(megabytes) {
@@ -1942,14 +2341,15 @@ stun:stun.nextcloud.com:443</textarea>
       state.speedSending = true;
       $('btnSpeed2M').disabled = true;
       $('btnSpeed10M').disabled = true;
+      $('speedProgress').style.width = '0%';
 
       const totalBytes = megabytes * 1024 * 1024;
-      const chunkSize = 16 * 1024; // 16KB 安全跨浏览器 DataChannel 分片
+      const chunkSize = 16 * 1024;
       const chunk = new Uint8Array(chunkSize);
       const startTime = performance.now();
 
-      $('speedSummary').textContent = `发送测试中 (0%)...`;
-      $('speedDetail').textContent = `正在向对端发送 ${megabytes} MB 测试数据...`;
+      $('speedSummary').textContent = `发送中 0%...`;
+      $('speedDetail').textContent = `正在向对端推送 ${megabytes} MB 实测数据...`;
       state.dc.send(JSON.stringify({ k: 'speed_start', total: totalBytes }));
 
       let sent = 0;
@@ -1957,37 +2357,35 @@ stun:stun.nextcloud.com:443</textarea>
       state.dc.bufferedAmountLowThreshold = 256 * 1024;
 
       const waitLow = () => new Promise((resolve) => {
-        const onLow = () => {
-          state.dc.removeEventListener('bufferedamountlow', onLow);
-          resolve();
-        };
+        const onLow = () => { state.dc.removeEventListener('bufferedamountlow', onLow); resolve(); };
         state.dc.addEventListener('bufferedamountlow', onLow);
       });
 
       try {
+        let lastPct = -1;
         while (sent < totalBytes && state.dc && state.dc.readyState === 'open') {
-          if (state.dc.bufferedAmount > maxBuffered) {
-            await waitLow();
-          }
+          if (state.dc.bufferedAmount > maxBuffered) await waitLow();
           const toSend = Math.min(chunkSize, totalBytes - sent);
           state.dc.send(toSend === chunkSize ? chunk.buffer : chunk.buffer.slice(0, toSend));
           sent += toSend;
           const pct = Math.min(100, Math.round((sent / totalBytes) * 100));
-          if (pct % 10 === 0) {
+          if (pct !== lastPct && pct % 5 === 0) {
+            lastPct = pct;
+            $('speedProgress').style.width = pct + '%';
             $('speedSummary').textContent = `发送中 ${pct}%...`;
           }
         }
-        // 等待缓冲区排空
         while (state.dc && state.dc.readyState === 'open' && state.dc.bufferedAmount > 0) {
           await new Promise((r) => setTimeout(r, 25));
         }
-        const sec = (performance.now() - startTime) / 1000;
+        $('speedProgress').style.width = '100%';
+        const sec = Math.max(0.001, (performance.now() - startTime) / 1000);
         const mbps = (sent * 8) / (sec * 1e6);
         const mbs = sent / (sec * 1024 * 1024);
         state.dc.send(JSON.stringify({ k: 'speed_end', total: sent }));
-        $('speedSummary').textContent = `上行 ${mbps.toFixed(2)} Mbps (${mbs.toFixed(2)} MB/s)`;
-        $('speedDetail').textContent = `已发送 ${megabytes} MB，耗时 ${sec.toFixed(2)} 秒（等待对端回传接收实测速率）`;
-        log(`直连测速（发送 ${megabytes}MB）：${mbps.toFixed(2)} Mbps (${mbs.toFixed(2)} MB/s)，耗时 ${sec.toFixed(2)}s`, 'ok');
+        $('speedSummary').innerHTML = `↑ ${mbps.toFixed(2)} <span style="font-size:0.78rem; color:#94a3b8;">Mbps (${mbs.toFixed(2)} MB/s)</span>`;
+        $('speedDetail').textContent = `发送 ${megabytes} MB 完成，耗时 ${sec.toFixed(2)}s（等待对端确认接收速率）`;
+        log(`直连测速（发送 ${megabytes}MB）：${mbps.toFixed(2)} Mbps (${mbs.toFixed(2)} MB/s)`, 'ok');
       } catch (err) {
         log('测速异常：' + err.message, 'err');
       } finally {
@@ -2006,22 +2404,21 @@ stun:stun.nextcloud.com:443</textarea>
         state.dc && state.dc.readyState === 'open' && state.dc.send(JSON.stringify({ k: 'pong', seq: msg.seq }));
       } else if (msg.k === 'pong') {
         const t0 = state.pingPending.get(msg.seq);
-        if (t0 !== undefined) {
-          state.pingPending.delete(msg.seq);
-          updateRttStats(performance.now() - t0);
-        }
+        if (t0 !== undefined) { state.pingPending.delete(msg.seq); updateRttStats(performance.now() - t0); }
       } else if (msg.k === 'chat') {
         appendChat('peer', msg.t);
       } else if (msg.k === 'speed_start') {
-        state.speedRecv = { total: msg.total, got: 0, t0: performance.now() };
+        state.speedRecv = { total: msg.total, got: 0, t0: performance.now(), lastPct: -1 };
+        $('speedProgress').style.width = '0%';
         $('speedDetail').textContent = `正在接收对端发来的 ${formatBytes(msg.total)} 测速数据...`;
       } else if (msg.k === 'speed_end' && state.speedRecv) {
         const sec = Math.max(0.001, (performance.now() - state.speedRecv.t0) / 1000);
         const bytes = state.speedRecv.got;
         const mbps = (bytes * 8) / (sec * 1e6);
         const mbs = bytes / (sec * 1024 * 1024);
-        $('speedSummary').textContent = `下行 ${mbps.toFixed(2)} Mbps (${mbs.toFixed(2)} MB/s)`;
-        $('speedDetail').textContent = `接收完成 ${formatBytes(bytes)}，耗时 ${sec.toFixed(2)} 秒`;
+        $('speedProgress').style.width = '100%';
+        $('speedSummary').innerHTML = `↓ ${mbps.toFixed(2)} <span style="font-size:0.78rem; color:#94a3b8;">Mbps (${mbs.toFixed(2)} MB/s)</span>`;
+        $('speedDetail').textContent = `接收完成 ${formatBytes(bytes)}，耗时 ${sec.toFixed(2)}s`;
         log(`直连测速（接收 ${formatBytes(bytes)}）：${mbps.toFixed(2)} Mbps (${mbs.toFixed(2)} MB/s)`, 'ok');
         state.dc && state.dc.readyState === 'open' && state.dc.send(JSON.stringify({
           k: 'speed_ack', mbps: Number(mbps.toFixed(2)), mbs: Number(mbs.toFixed(2)), bytes
@@ -2036,13 +2433,15 @@ stun:stun.nextcloud.com:443</textarea>
       if (!state.speedRecv) return;
       state.speedRecv.got += byteLength;
       const pct = Math.min(100, Math.round((state.speedRecv.got / state.speedRecv.total) * 100));
-      if (pct % 15 === 0) {
-        $('speedSummary').textContent = `接收测速中 ${pct}%...`;
+      if (pct !== state.speedRecv.lastPct && pct % 5 === 0) {
+        state.speedRecv.lastPct = pct;
+        $('speedProgress').style.width = pct + '%';
+        $('speedSummary').textContent = `接收中 ${pct}%...`;
       }
     }
 
     // =========================================================================
-    // 6. 剪贴板与 UI 事件绑定
+    // 6. 交互绑定
     // =========================================================================
     async function copyText(text, label) {
       if (!text) return;
@@ -2063,32 +2462,29 @@ stun:stun.nextcloud.com:443</textarea>
     async function pasteInto(textareaEl) {
       try {
         const text = await navigator.clipboard.readText();
-        if (text) {
-          textareaEl.value = text.trim();
-          showToast('已从剪贴板粘贴');
-        } else {
-          showToast('剪贴板为空');
-        }
+        if (text) { textareaEl.value = text.trim(); showToast('已从剪贴板粘贴'); }
+        else showToast('剪贴板为空');
       } catch (_) {
-        showToast('浏览器限制自动读取剪贴板，请直接长按输入框粘贴');
+        showToast('请直接长按输入框粘贴');
         textareaEl.focus();
       }
     }
 
-    $('stunPreset').addEventListener('change', (e) => {
-      const val = e.target.value;
-      if (val === 'custom') {
-        $('stunDetails').open = true;
-      } else {
-        $('stunListInput').value = (STUN_PRESETS[val] || []).join('\n');
-      }
+    $('pubIpv6Card').addEventListener('click', () => {
+      if (state.detectedPublicV6) copyText(state.detectedPublicV6, '公网 IPv6 地址');
+      else showToast('当前尚未检测到公网 IPv6 地址');
     });
 
-    $('tabManual').addEventListener('click', () => {
-      $('tabManual').classList.add('active');
-      $('tabRoom').classList.remove('active');
-      $('panelManual').classList.remove('hidden');
-      $('panelRoom').classList.add('hidden');
+    $('stunPreset').addEventListener('change', (e) => {
+      const val = e.target.value;
+      if (val === 'custom') $('stunDetails').open = true;
+      else $('stunListInput').value = (STUN_PRESETS[val] || []).join('\n');
+    });
+
+    $('signalProvider').addEventListener('change', (e) => {
+      const isCustom = e.target.value === 'custom';
+      $('customSignalWrap').classList.toggle('hidden', !isCustom);
+      $('roomShareWrap').classList.toggle('hidden', isCustom);
     });
 
     $('tabRoom').addEventListener('click', () => {
@@ -2096,6 +2492,13 @@ stun:stun.nextcloud.com:443</textarea>
       $('tabManual').classList.remove('active');
       $('panelRoom').classList.remove('hidden');
       $('panelManual').classList.add('hidden');
+    });
+
+    $('tabManual').addEventListener('click', () => {
+      $('tabManual').classList.add('active');
+      $('tabRoom').classList.remove('active');
+      $('panelManual').classList.remove('hidden');
+      $('panelRoom').classList.add('hidden');
     });
 
     $('btnCheckEnv').addEventListener('click', checkPublicEnv);
@@ -2112,20 +2515,6 @@ stun:stun.nextcloud.com:443</textarea>
       showToast('已重置全部状态');
     });
 
-    $('btnCreateOffer').addEventListener('click', handleCreateOffer);
-    $('btnCopyOffer').addEventListener('click', () => copyText($('offerOutput').value, '邀请短码'));
-    $('btnPasteOffer').addEventListener('click', () => pasteInto($('offerInput')));
-    $('btnAcceptOffer').addEventListener('click', handleAcceptOffer);
-    $('btnCopyAnswer').addEventListener('click', () => copyText($('answerOutput').value, '应答短码'));
-    $('btnPasteAnswer').addEventListener('click', () => pasteInto($('answerInput')));
-    $('btnApplyAnswer').addEventListener('click', handleApplyAnswer);
-
-    $('signalProvider').addEventListener('change', (e) => {
-      const isCustom = e.target.value === 'custom';
-      $('customSignalWrap').classList.toggle('hidden', !isCustom);
-      $('roomShareWrap').classList.toggle('hidden', isCustom);
-    });
-
     $('btnRandomRoom').addEventListener('click', () => {
       $('roomIdInput').value = generateRandomRoom();
       showToast('已生成新房间号：' + $('roomIdInput').value);
@@ -2135,15 +2524,22 @@ stun:stun.nextcloud.com:443</textarea>
       const room = sanitizeRoomCode($('roomIdInput').value) || generateRandomRoom();
       $('roomIdInput').value = room;
       if (location.protocol === 'file:') {
-        copyText(room, '房间号（本地文件请先挂到 GitHub Pages 后再分享链接）');
+        copyText(room, '房间号');
         return;
       }
-      const shareUrl = `${location.origin}${location.pathname}?room=${encodeURIComponent(room)}`;
-      copyText(shareUrl, '房间分享链接');
+      copyText(`${location.origin}${location.pathname}?room=${encodeURIComponent(room)}`, '房间分享链接');
     });
 
     $('btnJoinRoom').addEventListener('click', joinRoom);
     $('btnLeaveRoom').addEventListener('click', () => leaveRoom(false));
+
+    $('btnCreateOffer').addEventListener('click', handleCreateOffer);
+    $('btnCopyOffer').addEventListener('click', () => copyText($('offerOutput').value, '邀请短码'));
+    $('btnPasteOffer').addEventListener('click', () => pasteInto($('offerInput')));
+    $('btnAcceptOffer').addEventListener('click', handleAcceptOffer);
+    $('btnCopyAnswer').addEventListener('click', () => copyText($('answerOutput').value, '应答短码'));
+    $('btnPasteAnswer').addEventListener('click', () => pasteInto($('answerInput')));
+    $('btnApplyAnswer').addEventListener('click', handleApplyAnswer);
 
     $('btnRefreshStats').addEventListener('click', updateConnectionStats);
     $('btnPingOnce').addEventListener('click', sendPingOnce);
@@ -2153,20 +2549,18 @@ stun:stun.nextcloud.com:443</textarea>
     $('btnSendChat').addEventListener('click', sendChat);
     $('chatInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') sendChat(); });
 
-    $('btnCopyLog').addEventListener('click', () => copyText($('logBox').innerText, '打洞日志'));
+    $('btnCopyLog').addEventListener('click', () => copyText($('logBox').innerText, '诊断日志'));
     $('btnClearLog').addEventListener('click', () => { $('logBox').innerHTML = ''; });
 
-    // 初始化房间号：若 URL 带了 ?room=xxx 则自动填入，否则随机生成一个
-    const params = new URLSearchParams(location.search);
-    if (params.get('room')) {
-      $('roomIdInput').value = sanitizeRoomCode(params.get('room')) || generateRandomRoom();
-    } else {
-      $('roomIdInput').value = generateRandomRoom();
-    }
+    window.addEventListener('resize', () => drawRttChart());
 
-    // 启动初始化
+    const params = new URLSearchParams(location.search);
+    $('roomIdInput').value = params.get('room')
+      ? (sanitizeRoomCode(params.get('room')) || generateRandomRoom())
+      : generateRandomRoom();
+
     drawRttChart();
-    log('IPv6 P2P 打洞测试页面已就绪。建议先检查上方「公网 IPv6 地址」并点击「探测 WebRTC IPv6 候选」。');
+    log('IPv6 P2P 打洞测试面板已就绪。建议先核对公网 IPv6 并点击「探测 WebRTC IPv6 候选」。');
     checkPublicEnv();
   })();
   </script>
