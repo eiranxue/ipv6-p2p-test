@@ -1265,6 +1265,7 @@ stun:stun.nextcloud.com:443</textarea>
       roomEventSource: null,
       roomId: null,
       roomHandshakeStarted: false,
+      roomHelloSent: false,
       roomJoinedAtSec: 0,
       clientId: 'c_' + Math.random().toString(36).slice(2, 10),
       roomJoined: false,
@@ -1718,7 +1719,12 @@ stun:stun.nextcloud.com:443</textarea>
         $('dcStateText').textContent = 'open';
         setInteractiveEnabled(true);
         appendChat('sys', 'DataChannel 已打通！可以互相发消息、Ping 或测速');
-        log('DataChannel 已打开（P2P 打洞成功）！', 'ok');
+        log('DataChannel 已打开（P2P 打洞成功）！已自动断开信令房间，当前完全直连运行。', 'ok');
+        // 直连成功后自动断开房间信令，防止重连或重复 Offer 冲掉当前直连
+        if (state.roomJoined) {
+          leaveRoom(true);
+          $('roomStatusText').textContent = 'P2P 直连已建立，已自动退出信令房间（当前纯设备间直连）。';
+        }
         updateConnectionStats();
         setTimeout(() => sendPingOnce(), 200);
       };
@@ -1771,9 +1777,13 @@ stun:stun.nextcloud.com:443</textarea>
       });
     }
 
-    function warnIfNoAllowedCandidates(stats, label) {
+    function warnIfNoAllowedCandidates(stats, label, pc) {
       const policy = $('ipPolicy').value;
       if (stats.keptCands === 0) {
+        if (pc && (pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed')) {
+          log(`${label} 收集时已瞬间直连成功（通过 prflx 穿透），跳过剩余 STUN 等待。`, 'ok');
+          return true;
+        }
         const msg = `警告：${label} 中保留的有效候选为 0 条（共收集 ${stats.totalCands} 条，策略=${policy}）！当前设备可能没有可用 IPv6 地址，无法纯 IPv6 打洞。`;
         log(msg, 'err');
         showDiagBanner('err', msg + ' 请先点上方「探测 WebRTC IPv6 候选」排查，或关闭代理/VPN 后重试。');
@@ -1855,7 +1865,7 @@ stun:stun.nextcloud.com:443</textarea>
         await waitIceGathering(pc);
 
         const localFiltered = filterSdpByPolicy(pc.localDescription.sdp, policy);
-        warnIfNoAllowedCandidates(localFiltered.stats, 'Answer');
+        warnIfNoAllowedCandidates(localFiltered.stats, 'Answer', pc);
 
         const code = await encodeSignalPayload({ type: 'answer', policy, sdp: localFiltered.sdp });
         $('answerOutput').value = code;
@@ -1938,6 +1948,7 @@ stun:stun.nextcloud.com:443</textarea>
       if (state.roomEventSource) { state.roomEventSource.close(); state.roomEventSource = null; }
       state.roomJoined = false;
       state.roomHandshakeStarted = false;
+      state.roomHelloSent = false;
       state.roomId = null;
       $('btnJoinRoom').disabled = false;
       $('btnLeaveRoom').disabled = true;
@@ -1949,7 +1960,16 @@ stun:stun.nextcloud.com:443</textarea>
 
     async function handleIncomingRoomSignal(room, msg) {
       try {
+        // 如果当前已经直连成功，直接忽略迟到或重复的信令
+        if ((state.dc && state.dc.readyState === 'open') || (state.pc && state.pc.connectionState === 'connected')) {
+          log(`已处于直连状态，忽略重复信令 (${msg.type})。`);
+          return;
+        }
         if (msg.type === 'offer') {
+          if (state.pc && state.role === 'answer' && (state.pc.iceConnectionState === 'checking' || state.pc.iceConnectionState === 'connected')) {
+            log('正在处理当前打洞握手，忽略重复的 Offer。');
+            return;
+          }
           state.roomHandshakeStarted = true;
           log('收到房间对端 Offer，正在自动应答并打洞...', 'v6');
           $('roomStatusText').textContent = '收到对端邀请，正在收集本机 IPv6 候选并应答...';
@@ -1966,11 +1986,15 @@ stun:stun.nextcloud.com:443</textarea>
           await waitIceGathering(pc);
 
           const localFiltered = filterSdpByPolicy(pc.localDescription.sdp, policy);
-          warnIfNoAllowedCandidates(localFiltered.stats, '房间 Answer');
+          warnIfNoAllowedCandidates(localFiltered.stats, '房间 Answer', pc);
           const code = await encodeSignalPayload({ type: 'answer', policy, sdp: localFiltered.sdp });
           await postSignal(room, { type: 'answer', to: msg.from || '', code });
           $('roomStatusText').textContent = '已发送应答，正在执行 IPv6 打洞...';
         } else if (msg.type === 'answer' && state.pc && state.role === 'offer') {
+          if (state.pc.signalingState === 'stable') {
+            log('已应用过 Answer，忽略重复的 Answer。');
+            return;
+          }
           log('收到房间对端 Answer，开始双向打洞！', 'v6');
           const payload = msg.code ? await decodeSignalPayload(msg.code) : msg;
           const policy = $('ipPolicy').value;
@@ -2009,7 +2033,8 @@ stun:stun.nextcloud.com:443</textarea>
       state.roomEventSource = es;
 
       es.onopen = async () => {
-        if (!state.roomJoined) return;
+        if (!state.roomJoined || state.roomHelloSent) return;
+        state.roomHelloSent = true;
         $('roomStatusText').textContent = `已加入房间 "${room}"，等待另一台设备加入...`;
         log(`公网信令已就绪，房间号：${room}`, 'ok');
         try { await postSignal(room, { type: 'hello', ts: Date.now() }); }
@@ -2131,14 +2156,22 @@ stun:stun.nextcloud.com:443</textarea>
         const remote = stats.get(selectedPair.remoteCandidateId);
         if (!local || !remote) return;
 
-        const lAddr = local.address || local.ip || '?';
-        const rAddr = remote.address || remote.ip || '?';
+        const lAddr = local.address || local.ip || local.relatedAddress || '';
+        const rAddr = remote.address || remote.ip || remote.relatedAddress || '';
         const lV6 = isIPv6Address(lAddr);
         const rV6 = isIPv6Address(rAddr);
-        const bothV6 = lV6 && rV6;
+        // 网络层上 IPv6 与 IPv4 无法直接 UDP 互通：若一端为 IPv6 且另一端被浏览器隐私隐藏，实际仍为纯 IPv6 直连
+        const bothV6 = (lV6 && rV6) || (rV6 && !lAddr) || (lV6 && !rAddr);
 
-        const lStr = `${lV6 ? `[${lAddr}]` : lAddr}:${local.port || '?'}`;
-        const rStr = `${rV6 ? `[${rAddr}]` : rAddr}:${remote.port || '?'}`;
+        const lDisplayAddr = lAddr
+          ? (lV6 ? `[${lAddr}]` : lAddr)
+          : (rV6 ? (state.detectedPublicV6 ? `[${state.detectedPublicV6}]` : '[本机IPv6·隐私隐藏]') : '本机(隐私隐藏)');
+        const rDisplayAddr = rAddr
+          ? (rV6 ? `[${rAddr}]` : rAddr)
+          : (lV6 ? '[对端IPv6·隐私隐藏]' : '对端(隐私隐藏)');
+
+        const lStr = `${lDisplayAddr}:${local.port || '?'}`;
+        const rStr = `${rDisplayAddr}:${remote.port || '?'}`;
 
         $('localEndpoint').textContent = lStr;
         $('remoteEndpoint').textContent = rStr;
