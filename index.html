@@ -914,7 +914,7 @@
         <div>
           <h1>
             IPv6 P2P 打洞直连测试
-            <span class="pill pill-blue" style="font-family:var(--mono); font-size:0.72rem; padding:3px 9px;">v2.2</span>
+            <span class="pill pill-blue" style="font-family:var(--mono); font-size:0.72rem; padding:3px 9px;">v2.3</span>
             <span id="globalStatusBadge" class="pill pill-gray"><span class="pill-dot"></span><span>未连接</span></span>
           </h1>
           <p>WebRTC ICE / STUN 纯直连实测 · 强制无 TURN 中继 · 验证手机与电脑真实 IPv6 穿透能力</p>
@@ -1220,7 +1220,7 @@ stun:stun.nextcloud.com:443</textarea>
     </section>
 
     <footer class="foot">
-      IPv6 WebRTC P2P Hole-Punching Tester v2.2 · 零 TURN 中继 · 纯浏览器端到端直连验证
+      IPv6 WebRTC P2P Hole-Punching Tester v2.3 · 零 TURN 中继 · 纯浏览器端到端直连验证
     </footer>
   </div>
 
@@ -1270,7 +1270,8 @@ stun:stun.nextcloud.com:443</textarea>
       roomJoinedAtSec: 0,
       clientId: 'c_' + Math.random().toString(36).slice(2, 10),
       roomJoined: false,
-      selectedInfo: null
+      selectedInfo: null,
+      peerReportedLink: null
     };
 
     function showToast(msg) {
@@ -1618,6 +1619,8 @@ stun:stun.nextcloud.com:443</textarea>
       state.localCandidates = [];
       state.remoteCandidates = [];
       state.selectedInfo = null;
+      state.peerReportedLink = null;
+      state._lastReportedKey = '';
       state.rttHistory = [];
       state.pingPending.clear();
       state.speedRecv = null;
@@ -2161,15 +2164,52 @@ stun:stun.nextcloud.com:443</textarea>
         const rAddr = remote.address || remote.ip || remote.relatedAddress || '';
         const lV6 = isIPv6Address(lAddr);
         const rV6 = isIPv6Address(rAddr);
-        // 网络层上 IPv6 与 IPv4 无法直接 UDP 互通：若一端为 IPv6 且另一端被浏览器隐私隐藏，实际仍为纯 IPv6 直连
-        const bothV6 = (lV6 && rV6) || (rV6 && !lAddr) || (lV6 && !rAddr);
+        const lV4 = Boolean(lAddr && !lV6 && !lAddr.endsWith('.local'));
+        const rV4 = Boolean(rAddr && !rV6 && !rAddr.endsWith('.local'));
+        const bothHidden = !lAddr && !rAddr;
+        const policy = $('ipPolicy').value;
+        const isV6Policy = policy === 'ipv6-only' || policy === 'ipv6-public-only';
 
-        const lDisplayAddr = lAddr
-          ? (lV6 ? `[${lAddr}]` : lAddr)
-          : (rV6 ? (state.detectedPublicV6 ? `[${state.detectedPublicV6}]` : '[本机IPv6·隐私隐藏]') : '本机(隐私隐藏)');
-        const rDisplayAddr = rAddr
-          ? (rV6 ? `[${rAddr}]` : rAddr)
-          : (lV6 ? '[对端IPv6·隐私隐藏]' : '对端(隐私隐藏)');
+        // 判断链路协议：优先依据明确 IP，其次结合对端交叉回报，再结合严格仅 IPv6 策略；绝不把隐私隐藏误判为 IPv4
+        let linkFamily = 'unknown'; // 'ipv6' | 'ipv4' | 'unknown'
+        if (lV6 || rV6) {
+          linkFamily = 'ipv6';
+        } else if (lV4 || rV4) {
+          linkFamily = 'ipv4';
+        } else if (state.peerReportedLink && (state.peerReportedLink.family === 'ipv6' || state.peerReportedLink.family === 'ipv4')) {
+          linkFamily = state.peerReportedLink.family;
+        } else if (isV6Policy) {
+          linkFamily = 'ipv6';
+        }
+
+        // 若本端能看清真实 IP，通过 DataChannel 同步给对端（解决 iOS/微信 WebKit 隐藏双方 IP 的问题）
+        if ((lV6 || rV6 || lV4 || rV4) && state.dc && state.dc.readyState === 'open') {
+          const reportKey = `${linkFamily}|${lAddr}:${local.port}|${rAddr}:${remote.port}`;
+          if (state._lastReportedKey !== reportKey) {
+            state._lastReportedKey = reportKey;
+            try {
+              state.dc.send(JSON.stringify({
+                k: 'link_report',
+                family: linkFamily,
+                // 从对端视角看：我的 local 是它的 remote，我的 remote 是它的 local
+                peerLocalAddr: rAddr,
+                peerRemoteAddr: lAddr
+              }));
+            } catch (_) {}
+          }
+        }
+
+        const resolvedLAddr = lAddr || (state.peerReportedLink && state.peerReportedLink.peerLocalAddr) || '';
+        const resolvedRAddr = rAddr || (state.peerReportedLink && state.peerReportedLink.peerRemoteAddr) || '';
+        const resLV6 = isIPv6Address(resolvedLAddr);
+        const resRV6 = isIPv6Address(resolvedRAddr);
+
+        const lDisplayAddr = resolvedLAddr
+          ? (resLV6 ? `[${resolvedLAddr}]` : resolvedLAddr)
+          : (linkFamily === 'ipv6' ? (state.detectedPublicV6 ? `[${state.detectedPublicV6}]` : '[本机IPv6·系统隐藏]') : '本机(浏览器隐私隐藏)');
+        const rDisplayAddr = resolvedRAddr
+          ? (resRV6 ? `[${resolvedRAddr}]` : resolvedRAddr)
+          : (linkFamily === 'ipv6' ? '[对端IPv6·系统隐藏]' : '对端(浏览器隐私隐藏)');
 
         const lStr = `${lDisplayAddr}:${local.port || '?'}`;
         const rStr = `${rDisplayAddr}:${remote.port || '?'}`;
@@ -2188,24 +2228,32 @@ stun:stun.nextcloud.com:443</textarea>
         $('trafficSummary').textContent = `${proto} · 发 ${sent} / 收 ${recv}`;
 
         const banner = $('connBanner');
-        if (bothV6) {
+        if (linkFamily === 'ipv6') {
           banner.className = 'topo-stage state-v6';
-          $('connHeadline').textContent = 'IPv6 P2P 打洞直连成功！';
+          $('connHeadline').textContent = bothHidden && !resolvedLAddr && !resolvedRAddr
+            ? 'IPv6 P2P 打洞直连成功！（系统隐藏了明文 IP）'
+            : 'IPv6 P2P 打洞直连成功！';
           $('wireChip').textContent = iceRtt ? `IPv6 · ${iceRtt}` : 'IPv6 DIRECT';
           setPill($('connTypeBadge'), 'pill-green', '纯 IPv6 直连', true);
           setPill($('globalStatusBadge'), 'pill-green', 'IPv6 直连成功', true);
-        } else {
+        } else if (linkFamily === 'ipv4') {
           banner.className = 'topo-stage state-v4';
           $('connHeadline').textContent = '已建立 P2P 直连（当前生效为 IPv4）';
           $('wireChip').textContent = iceRtt ? `IPv4 · ${iceRtt}` : 'IPv4 DIRECT';
           setPill($('connTypeBadge'), 'pill-amber', 'IPv4 直连', true);
           setPill($('globalStatusBadge'), 'pill-amber', 'IPv4 已连接', true);
+        } else {
+          banner.className = 'topo-stage state-v6';
+          $('connHeadline').textContent = 'P2P 打洞直连成功（浏览器隐藏了 IP 类型）';
+          $('wireChip').textContent = iceRtt ? `P2P · ${iceRtt}` : 'P2P DIRECT';
+          setPill($('connTypeBadge'), 'pill-blue', 'P2P 直连', true);
+          setPill($('globalStatusBadge'), 'pill-blue', 'P2P 已直连', true);
         }
 
-        const sig = `${lStr}|${rStr}`;
+        const sig = `${linkFamily}|${lStr}|${rStr}`;
         if (state.selectedInfo !== sig) {
           state.selectedInfo = sig;
-          log(`生效直连线路：本端 ${lStr} (${local.candidateType}) ⇄ 对端 ${rStr} (${remote.candidateType})`, bothV6 ? 'ok' : 'warn');
+          log(`生效直连线路 (${linkFamily.toUpperCase()})：本端 ${lStr} (${local.candidateType}) ⇄ 对端 ${rStr} (${remote.candidateType})`, linkFamily === 'ipv6' ? 'ok' : 'warn');
           $('diagAlert').classList.add('hidden');
         }
       } catch (err) {
@@ -2478,6 +2526,9 @@ stun:stun.nextcloud.com:443</textarea>
         state.speedRecv = null;
       } else if (msg.k === 'speed_ack') {
         $('speedDetail').textContent = `对端实测接收速率：${msg.mbps} Mbps (${msg.mbs} MB/s)，收到 ${formatBytes(msg.bytes)}`;
+      } else if (msg.k === 'link_report') {
+        state.peerReportedLink = msg;
+        updateConnectionStats();
       }
     }
 
