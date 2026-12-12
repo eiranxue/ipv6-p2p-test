@@ -2,8 +2,8 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>IPv6 P2P 直连空间 v3.1</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>IPv6 P2P 直连空间 v3.2</title>
   <style>
     :root {
       --bg-base: #f3f7fc;
@@ -419,6 +419,7 @@
     .messenger-shell {
       display: grid;
       grid-template-columns: 320px minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr);
       height: calc(100vh - 110px);
       min-height: 580px;
       max-height: 860px;
@@ -690,14 +691,22 @@
       justify-content: space-between;
       gap: 12px;
       flex-shrink: 0;
-      z-index: 2;
+      z-index: 4;
     }
 
     .chat-peer-info {
       display: flex;
       align-items: center;
       gap: 11px;
+      flex: 1;
       min-width: 0;
+      overflow: hidden;
+    }
+
+    .chat-peer-meta {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
     }
 
     .mobile-back-btn {
@@ -711,7 +720,18 @@
       display: flex;
       align-items: center;
       gap: 8px;
-      flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    #chatPeerName {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
+    }
+
+    .chat-peer-title .pill {
+      flex-shrink: 0;
     }
 
     .chat-peer-sub {
@@ -731,15 +751,49 @@
       flex-shrink: 0;
     }
 
+    #btnToggleTelemetry.is-open {
+      background: #0284c7;
+      border-color: #0284c7;
+      color: #ffffff;
+    }
+
+    /* 聊天主体容器（承载消息流与链路抽屉） */
+    .chat-body-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .telemetry-scrim {
+      display: none;
+    }
+
     /* 内嵌可展开链路与测速抽屉 */
     .telemetry-drawer {
       background: #ffffff;
       border-bottom: 1px solid var(--border);
-      padding: 14px 18px;
+      padding: 12px 18px 14px;
       flex-shrink: 0;
-      max-height: 52vh;
+      max-height: 46%;
       overflow-y: auto;
       box-shadow: 0 8px 20px rgba(15, 23, 42, 0.05);
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .telemetry-drawer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(15, 23, 42, 0.07);
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text-soft);
     }
 
     /* 消息列表区 */
@@ -965,16 +1019,25 @@
 
     textarea#chatInput {
       flex: 1;
+      min-width: 0;
       border: none;
       background: transparent;
       box-shadow: none;
       padding: 7px 4px;
+      height: 36px;
       min-height: 36px;
       max-height: 112px;
       resize: none;
+      overflow-y: hidden;
       font-size: 0.91rem;
       line-height: 1.45;
       font-family: var(--sans);
+    }
+
+    textarea#chatInput::placeholder {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     textarea#chatInput:focus {
@@ -1022,24 +1085,180 @@
       box-shadow: none;
     }
 
-    /* 移动端切换列表/聊天 */
+    /* 移动端切换列表/聊天 & 全屏聊天适配 */
     @media (max-width: 820px) {
-      .app-shell { padding: 8px 8px 14px; gap: 10px; }
-      header.topbar { padding: 10px 12px; border-radius: 16px; }
+      .hide-mobile { display: none !important; }
+      .app-shell { padding: 8px 8px 10px; gap: 8px; }
+      header.topbar { padding: 8px 10px; border-radius: 15px; gap: 7px 6px; }
+      .brand { order: 1; gap: 7px; min-width: 0; }
+      .brand-icon { width: 30px; height: 30px; border-radius: 9px; }
+      .brand-title { gap: 5px; flex-wrap: nowrap; }
+      .brand-title h1 { font-size: 0.92rem; white-space: nowrap; }
+      #versionBadge { font-size: 0.65rem !important; padding: 2px 6px !important; }
       .brand-sub { display: none; }
+      .topbar-right { order: 2; gap: 5px; margin-left: auto; flex-wrap: nowrap; }
+      .profile-chip { padding: 3px 8px 3px 4px; gap: 6px; }
+      .profile-chip-name { max-width: 68px; font-size: 0.76rem; }
+      .profile-chip-id { display: none; }
+      .nav-tabs {
+        order: 3;
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+      }
+      .nav-tab {
+        justify-content: center;
+        padding: 6px 6px;
+        font-size: 0.78rem;
+      }
+
+      body.mobile-chat-tab {
+        height: var(--app-vh, 100dvh);
+        min-height: 0;
+        overflow: hidden;
+      }
+      body.mobile-chat-tab .app-shell {
+        height: var(--app-vh, 100dvh);
+        min-height: 0;
+        overflow: hidden;
+      }
+      body.mobile-chat-tab footer.foot {
+        display: none;
+      }
       .messenger-shell {
-        grid-template-columns: 1fr;
-        height: calc(100vh - 122px);
-        min-height: 500px;
+        grid-template-columns: minmax(0, 1fr);
+        flex: 1;
+        height: auto;
+        min-height: 0;
+        max-height: none;
         border-radius: 16px;
       }
       .messenger-shell.mobile-chat-open .sidebar { display: none; }
       .messenger-shell:not(.mobile-chat-open) .chat-stage { display: none; }
-      .mobile-back-btn { display: inline-flex; }
-      .chat-header { padding: 10px 12px; }
+      .mobile-back-btn { display: inline-flex; width: 32px; height: 32px; }
+
+      /* 移动端进入聊天页后全屏展示，隐藏顶部全局导航栏与页脚，把屏幕全部留给聊天 */
+      body.mobile-in-chat {
+        height: var(--app-vh, 100dvh);
+        min-height: 0;
+        overflow: hidden;
+      }
+      body.mobile-in-chat .app-shell {
+        height: var(--app-vh, 100dvh);
+        min-height: 0;
+        padding: 0;
+        gap: 0;
+        overflow: hidden;
+      }
+      body.mobile-in-chat header.topbar,
+      body.mobile-in-chat footer.foot {
+        display: none !important;
+      }
+      body.mobile-in-chat .messenger-shell {
+        height: 100%;
+        min-height: 0;
+        max-height: none;
+        border-radius: 0;
+        border: none;
+        box-shadow: none;
+      }
+
+      /* 紧凑单栏聊天顶栏，防止昵称竖排撑高或徽章重叠 */
+      .chat-header {
+        padding: 8px 10px;
+        padding-top: max(8px, env(safe-area-inset-top));
+        gap: 8px;
+      }
+      .chat-peer-info { gap: 8px; }
+      .chat-peer-info .avatar {
+        width: 34px;
+        height: 34px;
+        border-radius: 11px;
+        font-size: 0.84rem;
+      }
+      .chat-peer-title {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 2px;
+        font-size: 0.9rem;
+        line-height: 1.2;
+      }
+      #chatPeerName {
+        display: block;
+        max-width: 100%;
+      }
+      .chat-peer-title .pill {
+        padding: 1px 7px;
+        font-size: 0.67rem;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .chat-peer-sub { display: none; }
+      .chat-header-actions { gap: 5px; }
+      .chat-header-actions .btn-sm {
+        padding: 5px 8px;
+        font-size: 0.74rem;
+        border-radius: 8px;
+      }
+      .chat-header-actions .btn-icon {
+        width: 32px;
+        height: 32px;
+      }
+
+      /* 移动端链路与测速抽屉改为浮层覆盖，绝不挤扁聊天消息区与输入栏 */
+      .telemetry-scrim {
+        display: block;
+        position: absolute;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.28);
+        backdrop-filter: blur(2px);
+        -webkit-backdrop-filter: blur(2px);
+        z-index: 20;
+      }
+      .telemetry-drawer {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 25;
+        max-height: 82%;
+        padding: 10px 12px 14px;
+        border-bottom: 1px solid var(--border-strong);
+        border-radius: 0 0 18px 18px;
+        box-shadow: 0 14px 36px rgba(15, 23, 42, 0.18);
+      }
+      .telemetry-drawer .topo-stage { padding: 10px; margin-bottom: 8px; }
+      .telemetry-drawer .node-box { padding: 8px 10px; }
+      .telemetry-drawer .metric-card { padding: 8px 10px; }
+      .telemetry-drawer .grid-3 { gap: 8px; }
+      .telemetry-drawer .grid-2 { gap: 8px; }
+
       .chat-messages { padding: 12px 12px 10px; }
       .msg-row { max-width: 90%; }
-      .composer-wrap { padding: 9px 10px 10px; }
+      .connect-prompt-bar {
+        padding: 8px 12px;
+        gap: 8px;
+        font-size: 0.77rem;
+      }
+      .composer-wrap {
+        padding: 8px 10px max(10px, env(safe-area-inset-bottom));
+      }
+      .emoji-popover {
+        left: 8px;
+        max-width: calc(100vw - 16px);
+      }
+    }
+
+    @media (max-width: 420px) {
+      .profile-chip-meta { display: none; }
+      .profile-chip { padding: 3px; }
+      #inboxStatusBadge { font-size: 0.7rem; padding: 3px 8px; }
+      .chat-peer-info .avatar { width: 30px; height: 30px; border-radius: 9px; font-size: 0.78rem; }
+      .chat-peer-info { gap: 6px; }
+      .chat-header { gap: 6px; padding: 7px 8px; padding-top: max(7px, env(safe-area-inset-top)); }
+      .composer-tools { gap: 1px; }
+      .tool-icon-btn { width: 30px; height: 32px; font-size: 0.98rem; }
     }
 
     /* =========================================================================
@@ -1476,7 +1695,7 @@
         <div>
           <div class="brand-title">
             <h1>IPv6 P2P 直连空间</h1>
-            <span id="versionBadge" class="pill pill-blue" style="font-family:var(--mono); font-size:0.72rem; padding:3px 9px;">v3.1</span>
+            <span id="versionBadge" class="pill pill-blue" style="font-family:var(--mono); font-size:0.72rem; padding:3px 9px;">v3.2</span>
           </div>
           <div class="brand-sub">公私钥防冒充验签 · 信令端到端加密 · 打开即 IPv6 直连</div>
         </div>
@@ -1572,7 +1791,7 @@
         </div>
 
         <!-- 选中好友后的聊天窗口 -->
-        <div id="chatActiveWrap" class="hidden" style="display:flex; flex-direction:column; height:100%; min-height:0;">
+        <div id="chatActiveWrap" class="hidden" style="display:flex; flex-direction:column; flex:1; height:100%; min-height:0;">
           <div class="chat-header">
             <div class="chat-peer-info">
               <button id="btnMobileBack" class="btn-ghost btn-icon mobile-back-btn" type="button" title="返回好友列表">
@@ -1581,7 +1800,7 @@
                 </svg>
               </button>
               <div id="chatPeerAvatar" class="avatar">友<span id="chatPeerDot" class="avatar-dot"></span></div>
-              <div style="min-width:0;">
+              <div class="chat-peer-meta">
                 <div class="chat-peer-title">
                   <span id="chatPeerName">好友</span>
                   <span id="chatLinkBadge" class="pill pill-gray"><span class="pill-dot"></span><span>未直连</span></span>
@@ -1593,83 +1812,91 @@
             <div class="chat-header-actions">
               <button id="btnPeerConnect" class="btn-emerald btn-sm" type="button">⚡ 直连</button>
               <button id="btnPeerDisconnect" class="btn-ghost btn-sm hidden" type="button">断开</button>
-              <button id="btnToggleTelemetry" class="btn-soft btn-sm" type="button">📊 链路与测速</button>
+              <button id="btnToggleTelemetry" class="btn-soft btn-sm" type="button">📊 <span>链路<span class="hide-mobile">与测速</span></span></button>
               <button id="btnFriendSettings" class="btn-ghost btn-icon" type="button" title="好友设置">⚙</button>
             </div>
           </div>
 
-          <!-- 可折叠：该好友的实时链路拓扑 + RTT 曲线 + 测速抽屉 -->
-          <div id="telemetryDrawer" class="telemetry-drawer hidden">
-            <div id="peerTopoBanner" class="topo-stage">
-              <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
-                <div>
-                  <div id="peerTopoHeadline" style="font-size:0.95rem; font-weight:800;">尚未与该好友建立 P2P 连接</div>
-                  <div style="font-size:0.73rem; color:var(--muted); font-family:var(--mono);">
-                    ICE: <span id="peerIceState">new</span> · PC: <span id="peerPcState">new</span> · DC: <span id="peerDcState">closed</span>
+          <div class="chat-body-wrap">
+            <div id="telemetryScrim" class="telemetry-scrim hidden" aria-hidden="true"></div>
+
+            <!-- 可折叠：该好友的实时链路拓扑 + RTT 曲线 + 测速抽屉 -->
+            <div id="telemetryDrawer" class="telemetry-drawer hidden">
+              <div class="telemetry-drawer-head">
+                <span>📊 实时链路拓扑与测速</span>
+                <button id="btnCloseTelemetry" class="btn-ghost btn-sm" type="button" style="padding:3px 10px; font-size:0.74rem;">收起 ✕</button>
+              </div>
+              <div id="peerTopoBanner" class="topo-stage">
+                <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
+                  <div>
+                    <div id="peerTopoHeadline" style="font-size:0.95rem; font-weight:800;">尚未与该好友建立 P2P 连接</div>
+                    <div style="font-size:0.73rem; color:var(--muted); font-family:var(--mono);">
+                      ICE: <span id="peerIceState">new</span> · PC: <span id="peerPcState">new</span> · DC: <span id="peerDcState">closed</span>
+                    </div>
+                  </div>
+                  <span id="peerTopoPill" class="pill pill-gray"><span class="pill-dot"></span><span>未连通</span></span>
+                </div>
+
+                <div class="topo-diagram">
+                  <div class="node-box">
+                    <div class="node-tag"><span>本端 (LOCAL)</span><span id="peerLocalProto">-</span></div>
+                    <div id="peerLocalAddr" class="node-addr">-</div>
+                  </div>
+                  <div class="topo-link-wire">
+                    <div class="topo-wire-line"></div>
+                    <div id="peerWireChip" class="wire-chip">IDLE</div>
+                  </div>
+                  <div class="node-box">
+                    <div class="node-tag"><span>好友 (REMOTE)</span><span id="peerRemoteProto">-</span></div>
+                    <div id="peerRemoteAddr" class="node-addr">-</div>
                   </div>
                 </div>
-                <span id="peerTopoPill" class="pill pill-gray"><span class="pill-dot"></span><span>未连通</span></span>
               </div>
 
-              <div class="topo-diagram">
-                <div class="node-box">
-                  <div class="node-tag"><span>本端 (LOCAL)</span><span id="peerLocalProto">-</span></div>
-                  <div id="peerLocalAddr" class="node-addr">-</div>
+              <div class="grid-3" style="margin-bottom:10px;">
+                <div class="metric-card">
+                  <div class="metric-label"><span>实时 Ping RTT</span></div>
+                  <div id="peerRttSummary" class="metric-value">-</div>
                 </div>
-                <div class="topo-link-wire">
-                  <div class="topo-wire-line"></div>
-                  <div id="peerWireChip" class="wire-chip">IDLE</div>
+                <div class="metric-card accent-green">
+                  <div class="metric-label"><span>直连测速吞吐</span></div>
+                  <div id="peerSpeedSummary" class="metric-value">-</div>
                 </div>
-                <div class="node-box">
-                  <div class="node-tag"><span>好友 (REMOTE)</span><span id="peerRemoteProto">-</span></div>
-                  <div id="peerRemoteAddr" class="node-addr">-</div>
+                <div class="metric-card accent-amber">
+                  <div class="metric-label"><span>传输统计</span></div>
+                  <div id="peerTrafficSummary" class="metric-value">-</div>
                 </div>
               </div>
+
+              <div class="grid-2" style="align-items:center;">
+                <div>
+                  <div class="btn-row" style="margin-bottom:6px;">
+                    <button id="btnPeerPingOnce" class="btn-ghost btn-sm" type="button" disabled>Ping 一次</button>
+                    <button id="btnPeerPingLoop" class="btn-sm" type="button" disabled>连续 Ping</button>
+                    <button id="btnPeerSpeed2M" class="btn-emerald btn-sm" type="button" disabled>测速 2MB</button>
+                    <button id="btnPeerSpeed10M" class="btn-ghost btn-sm" type="button" disabled>10MB</button>
+                  </div>
+                  <div class="progress-track"><div id="peerSpeedProgress" class="progress-fill"></div></div>
+                  <div id="peerSpeedDetail" style="font-size:0.75rem; color:var(--muted);">直连建立后可实时测延迟与真实带宽。</div>
+                </div>
+                <div>
+                  <canvas id="peerRttChart" class="rtt-canvas"></canvas>
+                </div>
+              </div>
+              <div id="peerDiagAlert" class="callout callout-err hidden" style="margin-top:10px;"></div>
             </div>
 
-            <div class="grid-3" style="margin-bottom:10px;">
-              <div class="metric-card">
-                <div class="metric-label"><span>实时 Ping RTT</span></div>
-                <div id="peerRttSummary" class="metric-value">-</div>
-              </div>
-              <div class="metric-card accent-green">
-                <div class="metric-label"><span>直连测速吞吐</span></div>
-                <div id="peerSpeedSummary" class="metric-value">-</div>
-              </div>
-              <div class="metric-card accent-amber">
-                <div class="metric-label"><span>传输统计</span></div>
-                <div id="peerTrafficSummary" class="metric-value">-</div>
-              </div>
+            <!-- 聊天消息流 -->
+            <div id="chatMessages" class="chat-messages"></div>
+
+            <!-- 对方正在输入提示 -->
+            <div id="typingBar" class="typing-bar hidden">对方正在输入...</div>
+
+            <!-- 未连通提示条 -->
+            <div id="connectPromptBar" class="connect-prompt-bar">
+              <span id="connectPromptText">尚未建立 P2P 直连，点击右侧按钮立即发起 IPv6 打洞直连。</span>
+              <button id="btnPromptConnect" class="btn-emerald btn-sm" type="button">⚡ 立即 IPv6 直连</button>
             </div>
-
-            <div class="grid-2" style="align-items:center;">
-              <div>
-                <div class="btn-row" style="margin-bottom:6px;">
-                  <button id="btnPeerPingOnce" class="btn-ghost btn-sm" type="button" disabled>Ping 一次</button>
-                  <button id="btnPeerPingLoop" class="btn-sm" type="button" disabled>连续 Ping</button>
-                  <button id="btnPeerSpeed2M" class="btn-emerald btn-sm" type="button" disabled>测速 2MB</button>
-                  <button id="btnPeerSpeed10M" class="btn-ghost btn-sm" type="button" disabled>10MB</button>
-                </div>
-                <div class="progress-track"><div id="peerSpeedProgress" class="progress-fill"></div></div>
-                <div id="peerSpeedDetail" style="font-size:0.75rem; color:var(--muted);">直连建立后可实时测延迟与真实带宽。</div>
-              </div>
-              <div>
-                <canvas id="peerRttChart" class="rtt-canvas"></canvas>
-              </div>
-            </div>
-            <div id="peerDiagAlert" class="callout callout-err hidden" style="margin-top:10px;"></div>
-          </div>
-
-          <!-- 聊天消息流 -->
-          <div id="chatMessages" class="chat-messages"></div>
-
-          <!-- 对方正在输入提示 -->
-          <div id="typingBar" class="typing-bar hidden">对方正在输入...</div>
-
-          <!-- 未连通提示条 -->
-          <div id="connectPromptBar" class="connect-prompt-bar">
-            <span id="connectPromptText">尚未建立 P2P 直连，点击右侧按钮立即发起 IPv6 打洞直连。</span>
-            <button id="btnPromptConnect" class="btn-emerald btn-sm" type="button">⚡ 立即 IPv6 直连</button>
           </div>
 
           <!-- 底部精美输入栏 -->
@@ -1682,7 +1909,7 @@
                 <button id="btnSendFile" class="tool-icon-btn" type="button" title="P2P 直传图片或文件" disabled>📎</button>
                 <button id="btnQuickPingChat" class="tool-icon-btn" type="button" title="测一下当前直连延迟" disabled>⚡</button>
               </div>
-              <textarea id="chatInput" rows="1" placeholder="输入消息，Enter 发送，Shift+Enter 换行..." disabled></textarea>
+              <textarea id="chatInput" rows="1" placeholder="输入消息..." disabled></textarea>
               <button id="btnSendMsg" class="send-btn" type="button" title="发送" disabled>
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>
@@ -1815,7 +2042,7 @@ stun:stun.nextcloud.com:443</textarea>
     </section>
 
     <footer class="foot">
-      IPv6 P2P 直连空间 v3.1 · ECDSA-P256 公私钥防冒充验签 · ECDH/AES-256 加密信令 · 纯 WebRTC 直连（零 TURN）
+      IPv6 P2P 直连空间 v3.2 · ECDSA-P256 公私钥防冒充验签 · ECDH/AES-256 加密信令 · 纯 WebRTC 直连（零 TURN）
     </footer>
   </div>
 
@@ -3428,7 +3655,8 @@ stun:stun.nextcloud.com:443</textarea>
       s.dc.send(JSON.stringify({ k: 'chat', t: text }));
       addChatMessage(fid, { who: 'me', kind: 'text', text });
       inp.value = '';
-      inp.style.height = 'auto';
+      inp.style.height = '36px';
+      inp.style.overflowY = 'hidden';
       inp.focus();
     }
 
@@ -3830,6 +4058,23 @@ stun:stun.nextcloud.com:443</textarea>
       }
     }
 
+    function updateVisualViewportHeight() {
+      const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+      document.documentElement.style.setProperty('--app-vh', `${Math.round(vh)}px`);
+      if (document.body.classList.contains('mobile-in-chat') && window.innerWidth <= 820) {
+        window.scrollTo(0, 0);
+        scrollChatToBottom();
+      }
+    }
+
+    function syncMobileChatViewport() {
+      const onChatTab = !$('viewChat').classList.contains('hidden');
+      const inMobileChat = onChatTab && $('viewChat').classList.contains('mobile-chat-open');
+      document.body.classList.toggle('mobile-chat-tab', onChatTab);
+      document.body.classList.toggle('mobile-in-chat', inMobileChat);
+      updateVisualViewportHeight();
+    }
+
     function selectFriend(friendId) {
       const f = getFriend(friendId);
       if (!f) return;
@@ -3842,6 +4087,8 @@ stun:stun.nextcloud.com:443</textarea>
       $('viewChat').classList.add('mobile-chat-open');
       $('emojiPopover').classList.add('hidden');
       $('typingBar').classList.add('hidden');
+      if (window.innerWidth <= 820) app.telemetryOpen = false;
+      syncMobileChatViewport();
 
       renderFriendList();
       renderActiveChatHeader();
@@ -3901,8 +4148,8 @@ stun:stun.nextcloud.com:443</textarea>
       $('btnSendFile').disabled = !isConn;
       $('btnQuickPingChat').disabled = !isConn;
       $('chatInput').placeholder = isConn
-        ? `向 ${f.name} 发送 P2P 端到端消息（Enter 发送）...`
-        : '建立 P2P 直连后即可开始聊天和直传图片/文件...';
+        ? (window.innerWidth <= 820 ? '发送 P2P 消息...' : `向 ${f.name} 发送 P2P 端到端消息（Enter 发送）...`)
+        : '建立 P2P 直连后即可聊天...';
     }
 
     function renderChatMessages(friendId) {
@@ -3984,8 +4231,13 @@ stun:stun.nextcloud.com:443</textarea>
 
     function renderTelemetryDrawer() {
       const drawer = $('telemetryDrawer');
-      drawer.classList.toggle('hidden', !app.telemetryOpen);
-      if (!app.telemetryOpen || !app.activeFriendId) return;
+      const scrim = $('telemetryScrim');
+      const toggleBtn = $('btnToggleTelemetry');
+      const shouldShow = Boolean(app.telemetryOpen && app.activeFriendId);
+      drawer.classList.toggle('hidden', !shouldShow);
+      if (scrim) scrim.classList.toggle('hidden', !shouldShow);
+      if (toggleBtn) toggleBtn.classList.toggle('is-open', shouldShow);
+      if (!shouldShow) return;
 
       const s = app.peers.get(app.activeFriendId);
       const isConn = s && s.dc && s.dc.readyState === 'open';
@@ -4367,6 +4619,7 @@ stun:stun.nextcloud.com:443</textarea>
       $('navChat').classList.toggle('active', name === 'chat');
       $('navDiag').classList.toggle('active', name === 'diag');
       $('navRoom').classList.toggle('active', name === 'room');
+      syncMobileChatViewport();
       if (name === 'chat' && app.telemetryOpen) renderTelemetryDrawer();
     }
 
@@ -4605,6 +4858,9 @@ stun:stun.nextcloud.com:443</textarea>
 
     $('btnMobileBack').onclick = () => {
       $('viewChat').classList.remove('mobile-chat-open');
+      app.telemetryOpen = false;
+      renderTelemetryDrawer();
+      syncMobileChatViewport();
     };
 
     $('btnPeerConnect').onclick = () => {
@@ -4619,6 +4875,14 @@ stun:stun.nextcloud.com:443</textarea>
 
     $('btnToggleTelemetry').onclick = () => {
       app.telemetryOpen = !app.telemetryOpen;
+      renderTelemetryDrawer();
+    };
+    $('btnCloseTelemetry').onclick = () => {
+      app.telemetryOpen = false;
+      renderTelemetryDrawer();
+    };
+    $('telemetryScrim').onclick = () => {
+      app.telemetryOpen = false;
       renderTelemetryDrawer();
     };
 
@@ -4666,6 +4930,9 @@ stun:stun.nextcloud.com:443</textarea>
       $('chatActiveWrap').classList.add('hidden');
       $('chatWelcome').classList.remove('hidden');
       $('viewChat').classList.remove('mobile-chat-open');
+      app.telemetryOpen = false;
+      renderTelemetryDrawer();
+      syncMobileChatViewport();
       renderFriendList();
       showToast('已删除好友');
     };
@@ -4710,10 +4977,23 @@ stun:stun.nextcloud.com:443</textarea>
     };
 
     $('btnSendMsg').onclick = sendChatText;
+    const dismissMobileTelemetryOnInput = () => {
+      if (window.innerWidth <= 820 && app.telemetryOpen) {
+        app.telemetryOpen = false;
+        renderTelemetryDrawer();
+      }
+    };
+    $('chatInput').addEventListener('pointerdown', dismissMobileTelemetryOnInput);
+    $('chatInput').addEventListener('focus', () => {
+      dismissMobileTelemetryOnInput();
+      setTimeout(scrollChatToBottom, 180);
+    });
     $('chatInput').addEventListener('input', () => {
       const inp = $('chatInput');
-      inp.style.height = 'auto';
-      inp.style.height = Math.min(112, inp.scrollHeight) + 'px';
+      inp.style.height = '36px';
+      const nextH = Math.min(112, Math.max(36, inp.scrollHeight));
+      inp.style.height = nextH + 'px';
+      inp.style.overflowY = inp.scrollHeight > 112 ? 'auto' : 'hidden';
       sendTypingSignal();
     });
     $('chatInput').addEventListener('keydown', (e) => {
@@ -4751,16 +5031,21 @@ stun:stun.nextcloud.com:443</textarea>
     $('btnLeaveRoom').onclick = () => leaveTempRoom(false);
 
     window.addEventListener('resize', () => {
+      updateVisualViewportHeight();
       if (app.telemetryOpen && app.activeFriendId) {
         const s = app.peers.get(app.activeFriendId);
         drawRttChart(s ? s.rttHistory : []);
       }
     });
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', updateVisualViewportHeight);
+    }
 
     // =========================================================================
     // 启动初始化（异步初始化 Web Crypto 密钥后再上线收件箱）
     // =========================================================================
     (async function bootstrap() {
+      syncMobileChatViewport();
       const isFirstRun = loadStorage();
       const upgraded = await hydrateCryptoFromProfile();
       renderProfileUI();
@@ -4768,13 +5053,13 @@ stun:stun.nextcloud.com:443</textarea>
       $('roomIdInput').value = generateRandomRoom();
 
       if (app.crypto.available) {
-        log(`IPv6 P2P 直连空间 v3.1 已启动 · ECDSA-P256 验签与 ECDH/AES-256 信令加密就绪（指纹 ${app.crypto.fingerprint}）。`, 'ok');
+        log(`IPv6 P2P 直连空间 v3.2 已启动 · ECDSA-P256 验签与 ECDH/AES-256 信令加密就绪（指纹 ${app.crypto.fingerprint}）。`, 'ok');
         if (upgraded && !isFirstRun) {
-          log('已自动将旧版身份升级为 v3.1 公私钥防冒充身份（账号 ID 已绑定公钥哈希，请重新分享一次加好友链接）。', 'warn');
-          showToast('已升级为 v3.1 公私钥防冒充身份！');
+          log('已自动将旧版身份升级为 v3.1+ 公私钥防冒充身份（账号 ID 已绑定公钥哈希，请重新分享一次加好友链接）。', 'warn');
+          showToast('已升级为公私钥防冒充身份！');
         }
       } else {
-        log('IPv6 P2P 直连空间 v3.1 已启动（当前非安全上下文，未启用 Web Crypto）。', 'warn');
+        log('IPv6 P2P 直连空间 v3.2 已启动（当前非安全上下文，未启用 Web Crypto）。', 'warn');
       }
 
       checkPublicEnv();
