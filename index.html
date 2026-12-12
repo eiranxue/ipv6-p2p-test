@@ -6,22 +6,22 @@
   <title>IPv6 P2P 打洞直连测试</title>
   <style>
     :root {
-      --bg-base: #060913;
-      --bg-elevated: rgba(15, 23, 42, 0.72);
-      --bg-glass: rgba(17, 25, 45, 0.68);
-      --bg-input: rgba(7, 11, 23, 0.85);
-      --border: rgba(148, 163, 184, 0.14);
-      --border-strong: rgba(148, 163, 184, 0.25);
-      --border-glow: rgba(56, 189, 248, 0.4);
-      --text: #f1f5f9;
-      --text-soft: #cbd5e1;
-      --muted: #8b9bb8;
-      --cyan: #38bdf8;
-      --indigo: #818cf8;
-      --emerald: #10b981;
-      --emerald-soft: #34d399;
-      --amber: #f59e0b;
-      --rose: #f43f5e;
+      --bg-base: #f4f7fb;
+      --bg-elevated: rgba(255, 255, 255, 0.9);
+      --bg-glass: rgba(255, 255, 255, 0.86);
+      --bg-input: #ffffff;
+      --border: rgba(15, 23, 42, 0.085);
+      --border-strong: rgba(15, 23, 42, 0.16);
+      --border-glow: rgba(14, 165, 233, 0.48);
+      --text: #0f172a;
+      --text-soft: #334155;
+      --muted: #64748b;
+      --cyan: #0284c7;
+      --indigo: #4f46e5;
+      --emerald: #059669;
+      --emerald-soft: #10b981;
+      --amber: #d97706;
+      --rose: #e11d48;
       --radius-lg: 20px;
       --radius-md: 14px;
       --radius-sm: 10px;
@@ -42,27 +42,26 @@
       overflow-x: hidden;
     }
 
-    /* 背景极光 + 微网格层 */
+    /* 背景柔和冰川极光 + 微点阵网格 */
     .bg-aurora {
       position: fixed;
       inset: 0;
       z-index: -2;
       background:
-        radial-gradient(ellipse 68% 45% at 12% -5%, rgba(14, 165, 233, 0.22), transparent 62%),
-        radial-gradient(ellipse 60% 42% at 88% 4%, rgba(99, 102, 241, 0.20), transparent 62%),
-        radial-gradient(ellipse 50% 40% at 50% 105%, rgba(16, 185, 129, 0.10), transparent 60%),
-        linear-gradient(180deg, #060913 0%, #080d1c 55%, #050811 100%);
-      transition: filter 0.6s ease;
+        radial-gradient(ellipse 68% 45% at 10% -6%, rgba(56, 189, 248, 0.18), transparent 62%),
+        radial-gradient(ellipse 60% 42% at 90% 2%, rgba(129, 140, 248, 0.16), transparent 62%),
+        radial-gradient(ellipse 52% 40% at 50% 106%, rgba(52, 211, 153, 0.12), transparent 60%),
+        linear-gradient(180deg, #f7faff 0%, #f2f6fc 55%, #eef2f9 100%);
     }
 
     .bg-grid {
       position: fixed;
       inset: 0;
       z-index: -1;
-      background-image: radial-gradient(rgba(148, 163, 184, 0.14) 1px, transparent 1px);
+      background-image: radial-gradient(rgba(15, 23, 42, 0.08) 1px, transparent 1px);
       background-size: 26px 26px;
-      mask-image: linear-gradient(180deg, rgba(0,0,0,0.75) 0%, rgba(0,0,0,0.15) 75%, transparent 100%);
-      -webkit-mask-image: linear-gradient(180deg, rgba(0,0,0,0.75) 0%, rgba(0,0,0,0.15) 75%, transparent 100%);
+      mask-image: linear-gradient(180deg, rgba(0,0,0,0.65) 0%, rgba(0,0,0,0.12) 78%, transparent 100%);
+      -webkit-mask-image: linear-gradient(180deg, rgba(0,0,0,0.65) 0%, rgba(0,0,0,0.12) 78%, transparent 100%);
       pointer-events: none;
     }
 
@@ -82,9 +81,9 @@
       margin-bottom: 22px;
       padding: 18px 22px;
       border-radius: var(--radius-lg);
-      background: linear-gradient(135deg, rgba(15, 23, 42, 0.85), rgba(15, 23, 42, 0.55));
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.94), rgba(248, 250, 252, 0.86));
       border: 1px solid var(--border);
-      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.95);
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
     }
@@ -99,12 +98,12 @@
       width: 46px;
       height: 46px;
       border-radius: 14px;
-      background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(99, 102, 241, 0.28));
-      border: 1px solid rgba(56, 189, 248, 0.35);
+      background: linear-gradient(135deg, #e0f2fe, #e0e7ff);
+      border: 1px solid rgba(14, 165, 233, 0.28);
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 0 24px rgba(56, 189, 248, 0.2);
+      box-shadow: 0 6px 18px rgba(14, 165, 233, 0.14);
       flex-shrink: 0;
     }
 
@@ -112,8 +111,8 @@
       margin: 0;
       font-size: 1.38rem;
       font-weight: 800;
-      letter-spacing: -0.01em;
-      background: linear-gradient(90deg, #ffffff 0%, #bae6fd 55%, #c7d2fe 100%);
+      letter-spacing: -0.015em;
+      background: linear-gradient(90deg, #0f172a 0%, #0369a1 58%, #4338ca 100%);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
       display: flex;
@@ -154,17 +153,16 @@
       height: 7px;
       border-radius: 50%;
       background: currentColor;
-      box-shadow: 0 0 8px currentColor;
     }
 
-    .pill-gray   { background: rgba(148, 163, 184, 0.12); color: #cbd5e1; border-color: rgba(148, 163, 184, 0.22); }
-    .pill-blue   { background: rgba(56, 189, 248, 0.14); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.35); }
-    .pill-green  { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; border-color: rgba(16, 185, 129, 0.42); }
-    .pill-amber  { background: rgba(245, 158, 11, 0.16); color: #fcd34d; border-color: rgba(245, 158, 11, 0.4); }
-    .pill-red    { background: rgba(244, 63, 94, 0.15);  color: #fda4af; border-color: rgba(244, 63, 94, 0.4); }
+    .pill-gray   { background: #f1f5f9; color: #475569; border-color: #cbd5e1; }
+    .pill-blue   { background: #e0f2fe; color: #0369a1; border-color: #7dd3fc; }
+    .pill-green  { background: #dcfce7; color: #047857; border-color: #6ee7b7; }
+    .pill-amber  { background: #fef3c7; color: #b45309; border-color: #fcd34d; }
+    .pill-red    { background: #ffe4e6; color: #be123c; border-color: #fda4af; }
 
     @keyframes pulseRing {
-      0% { transform: scale(1); opacity: 0.9; }
+      0% { transform: scale(1); opacity: 0.85; }
       70% { transform: scale(2.1); opacity: 0; }
       100% { transform: scale(2.1); opacity: 0; }
     }
@@ -186,13 +184,16 @@
       border-radius: var(--radius-lg);
       padding: 20px;
       margin-bottom: 18px;
-      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.055);
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(15, 23, 42, 0.04);
       backdrop-filter: blur(16px);
       -webkit-backdrop-filter: blur(16px);
-      transition: border-color 0.25s ease;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
     }
 
-    .card:hover { border-color: rgba(148, 163, 184, 0.22); }
+    .card:hover {
+      border-color: rgba(15, 23, 42, 0.14);
+      box-shadow: 0 14px 36px rgba(15, 23, 42, 0.07), 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
 
     .card-head {
       display: flex;
@@ -210,21 +211,21 @@
       display: flex;
       align-items: center;
       gap: 10px;
-      color: #fff;
+      color: var(--text);
     }
 
     .step-badge {
       width: 26px;
       height: 26px;
       border-radius: 9px;
-      background: linear-gradient(135deg, #0ea5e9, #6366f1);
+      background: linear-gradient(135deg, #0284c7, #4f46e5);
       color: #fff;
       font-size: 0.8rem;
       font-weight: 800;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 4px 14px rgba(56, 189, 248, 0.3);
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.25);
       flex-shrink: 0;
     }
 
@@ -243,12 +244,12 @@
     /* 指标小卡 */
     .metric-card {
       position: relative;
-      background: rgba(8, 13, 27, 0.65);
-      border: 1px solid rgba(148, 163, 184, 0.13);
+      background: #f8fafc;
+      border: 1px solid rgba(15, 23, 42, 0.08);
       border-radius: var(--radius-md);
       padding: 13px 15px;
       overflow: hidden;
-      transition: border-color 0.2s ease, transform 0.15s ease;
+      transition: border-color 0.2s ease, transform 0.15s ease, background 0.2s ease;
     }
 
     .metric-card::before {
@@ -256,14 +257,19 @@
       position: absolute;
       left: 0; top: 0; bottom: 0;
       width: 3px;
-      background: linear-gradient(180deg, var(--cyan), var(--indigo));
-      opacity: 0.7;
+      background: linear-gradient(180deg, #0284c7, #6366f1);
+      opacity: 0.85;
     }
 
-    .metric-card.accent-green::before { background: linear-gradient(180deg, #34d399, #10b981); }
-    .metric-card.accent-amber::before { background: linear-gradient(180deg, #fbbf24, #f59e0b); }
+    .metric-card.accent-green::before { background: linear-gradient(180deg, #10b981, #059669); }
+    .metric-card.accent-amber::before { background: linear-gradient(180deg, #f59e0b, #d97706); }
     .metric-card.clickable { cursor: pointer; }
-    .metric-card.clickable:hover { border-color: var(--border-glow); transform: translateY(-1px); }
+    .metric-card.clickable:hover {
+      background: #ffffff;
+      border-color: var(--border-glow);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 16px rgba(14, 165, 233, 0.08);
+    }
 
     .metric-label {
       display: flex;
@@ -296,15 +302,15 @@
     button {
       appearance: none;
       font-family: var(--sans);
-      border: 1px solid rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.15);
       border-radius: 11px;
       padding: 10px 16px;
       font-size: 0.87rem;
       font-weight: 600;
       cursor: pointer;
       color: #fff;
-      background: linear-gradient(135deg, #0ea5e9 0%, #6366f1 100%);
-      box-shadow: 0 6px 20px rgba(14, 165, 233, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      background: linear-gradient(135deg, #0284c7 0%, #4f46e5 100%);
+      box-shadow: 0 6px 16px rgba(2, 132, 199, 0.22);
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -313,36 +319,36 @@
     }
 
     button:hover:not(:disabled) {
-      filter: brightness(1.1);
-      box-shadow: 0 8px 26px rgba(56, 189, 248, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+      filter: brightness(1.07);
+      box-shadow: 0 8px 22px rgba(2, 132, 199, 0.3);
       transform: translateY(-1px);
     }
 
     button:active:not(:disabled) { transform: translateY(0) scale(0.98); }
-    button:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
 
     .btn-ghost {
-      background: rgba(30, 41, 59, 0.72);
-      border-color: rgba(148, 163, 184, 0.24);
+      background: #ffffff;
+      border-color: rgba(15, 23, 42, 0.14);
       color: var(--text-soft);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
     }
     .btn-ghost:hover:not(:disabled) {
-      background: rgba(51, 65, 85, 0.82);
-      border-color: rgba(148, 163, 184, 0.38);
-      color: #fff;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+      background: #f8fafc;
+      border-color: rgba(15, 23, 42, 0.26);
+      color: var(--text);
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.07);
     }
 
     .btn-emerald {
       background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-      box-shadow: 0 6px 20px rgba(16, 185, 129, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      box-shadow: 0 6px 16px rgba(5, 150, 105, 0.22);
     }
-    .btn-emerald:hover:not(:disabled) { box-shadow: 0 8px 26px rgba(16, 185, 129, 0.38); }
+    .btn-emerald:hover:not(:disabled) { box-shadow: 0 8px 22px rgba(5, 150, 105, 0.32); }
 
     .btn-rose {
       background: linear-gradient(135deg, #f43f5e 0%, #e11d48 100%);
-      box-shadow: 0 6px 20px rgba(244, 63, 94, 0.26);
+      box-shadow: 0 6px 16px rgba(225, 29, 72, 0.22);
     }
 
     .btn-sm { padding: 7px 12px; font-size: 0.8rem; border-radius: 9px; }
@@ -350,8 +356,8 @@
     /* 分段切换 Tabs */
     .seg-tabs {
       display: inline-flex;
-      background: rgba(7, 11, 23, 0.82);
-      border: 1px solid var(--border);
+      background: #eef2f7;
+      border: 1px solid rgba(15, 23, 42, 0.08);
       border-radius: 12px;
       padding: 4px;
       gap: 4px;
@@ -376,17 +382,17 @@
     }
 
     .seg-btn.active {
-      background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(99, 102, 241, 0.26));
-      border-color: rgba(56, 189, 248, 0.38);
-      color: #fff;
-      box-shadow: 0 4px 14px rgba(14, 165, 233, 0.18);
+      background: #ffffff;
+      border-color: rgba(15, 23, 42, 0.08);
+      color: var(--cyan);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
     }
 
     /* 表单控件 */
     .field-label {
       display: block;
       font-size: 0.78rem;
-      font-weight: 500;
+      font-weight: 600;
       color: var(--muted);
       margin-bottom: 6px;
     }
@@ -394,7 +400,7 @@
     input[type="text"], select, textarea {
       width: 100%;
       background: var(--bg-input);
-      border: 1px solid rgba(148, 163, 184, 0.2);
+      border: 1px solid rgba(15, 23, 42, 0.15);
       border-radius: 11px;
       color: var(--text);
       padding: 10px 13px;
@@ -406,7 +412,7 @@
 
     select {
       appearance: none;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23475569' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
       background-repeat: no-repeat;
       background-position: right 12px center;
       padding-right: 34px;
@@ -414,8 +420,8 @@
     }
 
     input[type="text"]:focus, select:focus, textarea:focus {
-      border-color: var(--cyan);
-      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16);
+      border-color: #0284c7;
+      box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.16);
     }
 
     textarea {
@@ -437,13 +443,13 @@
       line-height: 1.6;
       border: 1px solid transparent;
     }
-    .callout-info  { background: rgba(56, 189, 248, 0.09); border-color: rgba(56, 189, 248, 0.25); color: #bae6fd; }
-    .callout-warn  { background: rgba(245, 158, 11, 0.10); border-color: rgba(245, 158, 11, 0.30); color: #fde68a; }
-    .callout-err   { background: rgba(244, 63, 94, 0.11);  border-color: rgba(244, 63, 94, 0.34);  color: #fecdd3; }
-    .callout-ok    { background: rgba(16, 185, 129, 0.11); border-color: rgba(16, 185, 129, 0.34); color: #a7f3d0; }
+    .callout-info  { background: #eff6ff; border-color: #bfdbfe; color: #1e40af; }
+    .callout-warn  { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+    .callout-err   { background: #fff1f2; border-color: #fecdd3; color: #9f1239; }
+    .callout-ok    { background: #ecfdf5; border-color: #a7f3d0; color: #065f46; }
 
     .callout code {
-      background: rgba(0, 0, 0, 0.3);
+      background: rgba(15, 23, 42, 0.07);
       padding: 1px 6px;
       border-radius: 5px;
       font-family: var(--mono);
@@ -452,8 +458,8 @@
 
     /* 房间配对高亮盒 */
     .room-stage {
-      background: linear-gradient(145deg, rgba(14, 165, 233, 0.08), rgba(99, 102, 241, 0.08));
-      border: 1px solid rgba(56, 189, 248, 0.22);
+      background: linear-gradient(145deg, #f0f9ff, #eef2ff);
+      border: 1px solid rgba(14, 165, 233, 0.24);
       border-radius: var(--radius-md);
       padding: 16px;
       margin-top: 12px;
@@ -476,7 +482,7 @@
     }
 
     .manual-box {
-      background: rgba(8, 13, 27, 0.65);
+      background: #f8fafc;
       border: 1px solid var(--border);
       border-radius: var(--radius-md);
       padding: 15px;
@@ -485,7 +491,7 @@
     /* 折叠高级面板 */
     details.adv-panel {
       margin-top: 12px;
-      background: rgba(7, 11, 23, 0.52);
+      background: #f8fafc;
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 10px 14px;
@@ -493,7 +499,7 @@
     details.adv-panel summary {
       cursor: pointer;
       font-size: 0.82rem;
-      color: var(--muted);
+      color: var(--text-soft);
       font-weight: 600;
       list-style: none;
       display: flex;
@@ -509,33 +515,33 @@
     details.adv-panel[open] summary::after { content: "收起 ▴"; }
 
     /* =========================================================================
-       核心亮点：动态 P2P 拓扑直连看板
+       核心亮点：动态 P2P 拓扑直连看板（浅色版）
        ========================================================================= */
     .topo-stage {
       position: relative;
       border-radius: 16px;
       padding: 18px;
-      background: rgba(7, 11, 23, 0.78);
-      border: 1px solid rgba(148, 163, 184, 0.16);
+      background: #f8fafc;
+      border: 1px solid rgba(15, 23, 42, 0.09);
       margin-bottom: 14px;
       overflow: hidden;
       transition: border-color 0.35s ease, box-shadow 0.35s ease, background 0.35s ease;
     }
 
     .topo-stage.state-v6 {
-      background: linear-gradient(135deg, rgba(16, 185, 129, 0.14), rgba(14, 165, 233, 0.10) 60%, rgba(7, 11, 23, 0.85));
-      border-color: rgba(16, 185, 129, 0.5);
-      box-shadow: 0 0 36px rgba(16, 185, 129, 0.14);
+      background: linear-gradient(135deg, #ecfdf5 0%, #f0f9ff 62%, #f8fafc 100%);
+      border-color: rgba(16, 185, 129, 0.45);
+      box-shadow: 0 8px 28px rgba(16, 185, 129, 0.12);
     }
 
     .topo-stage.state-v4 {
-      background: linear-gradient(135deg, rgba(245, 158, 11, 0.13), rgba(99, 102, 241, 0.10));
+      background: linear-gradient(135deg, #fffbeb 0%, #eef2ff 100%);
       border-color: rgba(245, 158, 11, 0.45);
     }
 
     .topo-stage.state-failed {
-      background: linear-gradient(135deg, rgba(244, 63, 94, 0.13), rgba(7, 11, 23, 0.88));
-      border-color: rgba(244, 63, 94, 0.45);
+      background: linear-gradient(135deg, #fff1f2 0%, #f8fafc 100%);
+      border-color: rgba(244, 63, 94, 0.4);
     }
 
     .topo-header {
@@ -550,7 +556,7 @@
     .topo-headline {
       font-size: 1.08rem;
       font-weight: 800;
-      color: #fff;
+      color: var(--text);
     }
 
     .topo-meta {
@@ -562,7 +568,7 @@
 
     .topo-diagram {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) 140px minmax(0, 1fr);
+      grid-template-columns: minmax(0, 1fr) 146px minmax(0, 1fr);
       gap: 12px;
       align-items: center;
     }
@@ -582,21 +588,23 @@
     }
 
     .node-box {
-      background: rgba(15, 23, 42, 0.76);
-      border: 1px solid rgba(148, 163, 184, 0.18);
+      background: #ffffff;
+      border: 1px solid rgba(15, 23, 42, 0.1);
       border-radius: 13px;
       padding: 12px 14px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
     }
 
     .node-tag {
       font-size: 0.72rem;
       text-transform: uppercase;
-      letter-spacing: 0.06em;
+      letter-spacing: 0.05em;
       color: var(--muted);
       display: flex;
       align-items: center;
       justify-content: space-between;
       margin-bottom: 5px;
+      font-weight: 600;
     }
 
     .node-addr {
@@ -619,20 +627,20 @@
       position: absolute;
       width: 100%;
       height: 2px;
-      background: repeating-linear-gradient(90deg, rgba(148, 163, 184, 0.45) 0 6px, transparent 6px 12px);
+      background: repeating-linear-gradient(90deg, #94a3b8 0 6px, transparent 6px 12px);
     }
 
     .topo-stage.state-v6 .topo-wire-line {
       height: 3px;
-      background: linear-gradient(90deg, rgba(16, 185, 129, 0.25), #34d399, rgba(56, 189, 248, 0.9), #34d399, rgba(16, 185, 129, 0.25));
+      background: linear-gradient(90deg, rgba(16, 185, 129, 0.25), #10b981, #0284c7, #10b981, rgba(16, 185, 129, 0.25));
       background-size: 200% 100%;
       animation: flowBeam 1.6s linear infinite;
-      box-shadow: 0 0 12px rgba(52, 211, 153, 0.55);
+      box-shadow: 0 0 10px rgba(16, 185, 129, 0.35);
     }
 
     .topo-stage.state-v4 .topo-wire-line {
       height: 3px;
-      background: linear-gradient(90deg, rgba(245, 158, 11, 0.25), #fbbf24, rgba(245, 158, 11, 0.25));
+      background: linear-gradient(90deg, rgba(245, 158, 11, 0.25), #f59e0b, rgba(245, 158, 11, 0.25));
       background-size: 200% 100%;
       animation: flowBeam 2s linear infinite;
     }
@@ -654,33 +662,36 @@
       font-family: var(--mono);
       font-size: 0.72rem;
       font-weight: 700;
-      background: #0b1121;
-      border: 1px solid rgba(148, 163, 184, 0.28);
-      color: var(--muted);
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      color: #475569;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
     }
 
     .topo-stage.state-v6 .wire-chip {
-      border-color: rgba(52, 211, 153, 0.6);
-      color: #6ee7b7;
-      box-shadow: 0 0 16px rgba(16, 185, 129, 0.35);
+      background: #ecfdf5;
+      border-color: #34d399;
+      color: #047857;
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.18);
     }
 
     .topo-stage.state-v4 .wire-chip {
-      border-color: rgba(251, 191, 36, 0.55);
-      color: #fcd34d;
+      background: #fffbeb;
+      border-color: #fbbf24;
+      color: #b45309;
     }
 
     .topo-stage.state-failed .wire-chip {
-      border-color: rgba(244, 63, 94, 0.55);
-      color: #fda4af;
+      background: #fff1f2;
+      border-color: #fb7185;
+      color: #be123c;
     }
 
     /* 测速进度条 */
     .progress-track {
       width: 100%;
-      height: 6px;
-      background: rgba(15, 23, 42, 0.9);
-      border: 1px solid rgba(148, 163, 184, 0.14);
+      height: 7px;
+      background: #e2e8f0;
       border-radius: 999px;
       overflow: hidden;
       margin: 8px 0 6px;
@@ -690,7 +701,7 @@
       width: 0%;
       height: 100%;
       border-radius: 999px;
-      background: linear-gradient(90deg, #0ea5e9, #34d399);
+      background: linear-gradient(90deg, #0284c7, #10b981);
       transition: width 0.15s ease;
     }
 
@@ -711,8 +722,8 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      background: rgba(7, 11, 23, 0.78);
-      border: 1px solid rgba(148, 163, 184, 0.14);
+      background: #ffffff;
+      border: 1px solid rgba(15, 23, 42, 0.09);
       border-radius: 10px;
       padding: 8px 12px;
       font-family: var(--mono);
@@ -720,28 +731,32 @@
     }
 
     .cand-item.filtered {
-      opacity: 0.45;
+      opacity: 0.48;
       text-decoration: line-through;
+      background: #f8fafc;
     }
 
     /* Canvas 图表 */
     .chart-wrap {
-      background: rgba(7, 11, 23, 0.85);
-      border: 1px solid rgba(148, 163, 184, 0.16);
+      background: #f8fafc;
+      border: 1px solid rgba(15, 23, 42, 0.09);
       border-radius: 13px;
-      padding: 10px;
+      padding: 12px;
     }
 
     canvas#rttChart {
       width: 100%;
       height: 124px;
       display: block;
+      background: #ffffff;
+      border-radius: 10px;
+      border: 1px solid rgba(15, 23, 42, 0.06);
     }
 
     /* 聊天面板 */
     .chat-box {
-      background: rgba(7, 11, 23, 0.85);
-      border: 1px solid rgba(148, 163, 184, 0.16);
+      background: #f8fafc;
+      border: 1px solid rgba(15, 23, 42, 0.09);
       border-radius: 13px;
       padding: 12px;
       display: flex;
@@ -759,7 +774,10 @@
       flex-direction: column;
       gap: 8px;
       margin-bottom: 10px;
-      padding-right: 4px;
+      padding: 8px;
+      background: #ffffff;
+      border: 1px solid rgba(15, 23, 42, 0.06);
+      border-radius: 10px;
     }
 
     .msg {
@@ -772,14 +790,15 @@
     }
     .msg.me {
       align-self: flex-end;
-      background: linear-gradient(135deg, rgba(14, 165, 233, 0.3), rgba(99, 102, 241, 0.3));
-      border: 1px solid rgba(56, 189, 248, 0.38);
+      background: linear-gradient(135deg, #0284c7, #4f46e5);
+      color: #ffffff;
       border-bottom-right-radius: 4px;
     }
     .msg.peer {
       align-self: flex-start;
-      background: rgba(30, 41, 59, 0.85);
-      border: 1px solid rgba(148, 163, 184, 0.22);
+      background: #f1f5f9;
+      color: var(--text);
+      border: 1px solid #e2e8f0;
       border-bottom-left-radius: 4px;
     }
     .msg.sys {
@@ -787,16 +806,16 @@
       color: var(--muted);
       font-size: 0.76rem;
       padding: 3px 10px;
-      background: rgba(148, 163, 184, 0.08);
+      background: #f1f5f9;
       border-radius: 999px;
     }
 
-    /* 终端风格日志面板 */
+    /* 浅色终端风格日志面板 */
     .term-window {
       border-radius: 13px;
       overflow: hidden;
-      border: 1px solid rgba(148, 163, 184, 0.18);
-      background: #050811;
+      border: 1px solid rgba(15, 23, 42, 0.11);
+      background: #f8fafc;
     }
 
     .term-bar {
@@ -804,15 +823,15 @@
       align-items: center;
       justify-content: space-between;
       padding: 8px 12px;
-      background: rgba(15, 23, 42, 0.9);
-      border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+      background: #eef2f7;
+      border-bottom: 1px solid rgba(15, 23, 42, 0.08);
     }
 
     .term-dots { display: flex; gap: 6px; align-items: center; }
     .term-dots span { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
-    .term-dots span:nth-child(1) { background: #ef4444; opacity: 0.8; }
-    .term-dots span:nth-child(2) { background: #f59e0b; opacity: 0.8; }
-    .term-dots span:nth-child(3) { background: #10b981; opacity: 0.8; }
+    .term-dots span:nth-child(1) { background: #ef4444; opacity: 0.85; }
+    .term-dots span:nth-child(2) { background: #f59e0b; opacity: 0.85; }
+    .term-dots span:nth-child(3) { background: #10b981; opacity: 0.85; }
 
     .log-box {
       padding: 12px;
@@ -822,14 +841,14 @@
       overflow-y: auto;
       white-space: pre-wrap;
       word-break: break-all;
-      color: #cbd5e1;
-      line-height: 1.55;
+      color: #334155;
+      line-height: 1.58;
     }
 
-    .log-ok   { color: #6ee7b7; }
-    .log-warn { color: #fcd34d; }
-    .log-err  { color: #fda4af; }
-    .log-v6   { color: #7dd3fc; }
+    .log-ok   { color: #047857; font-weight: 600; }
+    .log-warn { color: #b45309; }
+    .log-err  { color: #be123c; font-weight: 600; }
+    .log-v6   { color: #0369a1; font-weight: 500; }
 
     .mini-note {
       font-size: 0.78rem;
@@ -840,8 +859,8 @@
     /* 滚动条美化 */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 999px; }
-    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.45); }
+    ::-webkit-scrollbar-thumb { background: rgba(15, 23, 42, 0.18); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(15, 23, 42, 0.32); }
 
     /* Toast */
     .toast {
@@ -849,15 +868,14 @@
       bottom: 24px;
       left: 50%;
       transform: translateX(-50%) translateY(10px);
-      background: rgba(15, 23, 42, 0.94);
-      border: 1px solid rgba(56, 189, 248, 0.5);
+      background: #0f172a;
+      border: 1px solid rgba(255, 255, 255, 0.12);
       color: #fff;
       padding: 10px 18px;
       border-radius: 999px;
       font-size: 0.84rem;
       font-weight: 500;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
-      backdrop-filter: blur(12px);
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.22);
       z-index: 999;
       opacity: 0;
       pointer-events: none;
@@ -870,7 +888,7 @@
     footer.foot {
       text-align: center;
       font-size: 0.78rem;
-      color: #64748b;
+      color: #94a3b8;
       margin-top: 20px;
     }
   </style>
@@ -884,11 +902,11 @@
     <header class="hero">
       <div class="brand">
         <div class="brand-icon" aria-hidden="true">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0284c7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="5" cy="12" r="2.5"/>
             <circle cx="19" cy="12" r="2.5"/>
-            <path d="M7.5 12h9" stroke="#818cf8"/>
-            <path d="M12 6v2M12 16v2" stroke="#34d399"/>
+            <path d="M7.5 12h9" stroke="#4f46e5"/>
+            <path d="M12 6v2M12 16v2" stroke="#059669"/>
             <path d="M16.5 9.5 19 12l-2.5 2.5"/>
             <path d="M7.5 9.5 5 12l2.5 2.5"/>
           </svg>
@@ -938,7 +956,7 @@
       </div>
 
       <div id="probeResultWrap" class="hidden" style="margin-top: 12px;">
-        <div class="field-label">本机探测到的 WebRTC ICE 候选（含 <span style="color:#7dd3fc">公网单播 IPv6</span> 即可参与打洞）：</div>
+        <div class="field-label">本机探测到的 WebRTC ICE 候选（含 <span style="color:#0284c7; font-weight:700;">公网单播 IPv6</span> 即可参与打洞）：</div>
         <div id="probeCandList" class="cand-list"></div>
       </div>
     </section>
@@ -1377,7 +1395,7 @@ stun:stun.nextcloud.com:443</textarea>
       const pillClass = parsed.isPublicV6 ? 'pill-blue' : (parsed.isV6 ? 'pill-amber' : 'pill-gray');
       const typeLabel = parsed.type === 'srflx' ? 'srflx(STUN反射)' : (parsed.type === 'host' ? 'host(本机)' : parsed.type);
       div.innerHTML = `
-        <span style="color:#f8fafc;"><strong>${addrDisp}</strong></span>
+        <span style="color:#0f172a;"><strong>${addrDisp}</strong></span>
         <span style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
           <span class="pill ${pillClass}" style="padding:2px 8px; font-size:0.72rem;">${parsed.v6Class}</span>
           <span class="pill pill-gray" style="padding:2px 8px; font-size:0.72rem;">${parsed.protocol.toUpperCase()} · ${typeLabel}</span>
@@ -1490,10 +1508,10 @@ stun:stun.nextcloud.com:443</textarea>
 
       if (v6.ok) {
         state.detectedPublicV6 = v6.ip;
-        $('pubIpv6').innerHTML = `<span style="color:#6ee7b7">${v6.ip}</span>`;
+        $('pubIpv6').innerHTML = `<span style="color:#059669">${v6.ip}</span>`;
         log(`公网 IPv6 探测成功 (${v6.source}): ${v6.ip}`, 'v6');
       } else {
-        $('pubIpv6').innerHTML = `<span style="color:#fda4af">未检测到公网 IPv6（或访问超时）</span>`;
+        $('pubIpv6').innerHTML = `<span style="color:#dc2626">未检测到公网 IPv6（或访问超时）</span>`;
         log('公网 IPv6 HTTP 探测失败：当前网络可能没有公网 IPv6，或代理/防火墙阻断了 IPv6 出口。', 'warn');
       }
 
@@ -1559,7 +1577,7 @@ stun:stun.nextcloud.com:443</textarea>
       const hostV6 = pubV6.filter((c) => c.type === 'host');
 
       if (pubV6.length === 0) {
-        $('stunBehavior').innerHTML = `<span style="color:#fda4af">未收集到公网 IPv6 候选</span>`;
+        $('stunBehavior').innerHTML = `<span style="color:#dc2626">未收集到公网 IPv6 候选</span>`;
         log('WebRTC 预检未发现任何公网 IPv6 候选！请检查路由器 IPv6 或暂时关闭代理/VPN。', 'err');
       } else {
         const byBasePort = new Map();
@@ -1572,11 +1590,11 @@ stun:stun.nextcloud.com:443</textarea>
         for (const set of byBasePort.values()) { if (set.size > 1) multiPort = true; }
 
         if (multiPort) {
-          $('stunBehavior').innerHTML = `<span style="color:#fcd34d">公网 IPv6 可用，但端口会变化（对称型）</span>`;
+          $('stunBehavior').innerHTML = `<span style="color:#d97706">公网 IPv6 可用，但端口会变化（对称型）</span>`;
         } else if (srflxV6.length > 0) {
-          $('stunBehavior').innerHTML = `<span style="color:#6ee7b7">公网 IPv6 就绪（端口一致，极利于打洞）</span>`;
+          $('stunBehavior').innerHTML = `<span style="color:#059669">公网 IPv6 就绪（端口一致，极利于打洞）</span>`;
         } else {
-          $('stunBehavior').innerHTML = `<span style="color:#7dd3fc">收集到 ${hostV6.length} 条 host 公网 IPv6</span>`;
+          $('stunBehavior').innerHTML = `<span style="color:#0284c7">收集到 ${hostV6.length} 条 host 公网 IPv6</span>`;
         }
         log(`预检完成：公网 IPv6 候选 ${pubV6.length} 条（host: ${hostV6.length}, srflx: ${srflxV6.length}）。`, 'ok');
       }
@@ -2240,7 +2258,7 @@ stun:stun.nextcloud.com:443</textarea>
       const min = Math.min(...arr);
       const max = Math.max(...arr);
       const avg = arr.reduce((a, b) => a + b, 0) / arr.length;
-      $('rttSummary').innerHTML = `${rttMs.toFixed(1)} <span style="font-size:0.76rem; color:#94a3b8; font-weight:500;">ms (均 ${avg.toFixed(1)} / 低 ${min.toFixed(1)} / 高 ${max.toFixed(1)})</span>`;
+      $('rttSummary').innerHTML = `${rttMs.toFixed(1)} <span style="font-size:0.76rem; color:#64748b; font-weight:500;">ms (均 ${avg.toFixed(1)} / 低 ${min.toFixed(1)} / 高 ${max.toFixed(1)})</span>`;
       drawRttChart();
     }
 
@@ -2262,7 +2280,7 @@ stun:stun.nextcloud.com:443</textarea>
       ctx.clearRect(0, 0, cssW, cssH);
 
       // 背景水平参考线
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.10)';
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.07)';
       ctx.lineWidth = 1;
       for (let i = 1; i <= 3; i++) {
         const y = Math.round((cssH / 4) * i) + 0.5;
@@ -2271,7 +2289,7 @@ stun:stun.nextcloud.com:443</textarea>
 
       const data = state.rttHistory;
       if (data.length === 0) {
-        ctx.fillStyle = '#64748b';
+        ctx.fillStyle = '#94a3b8';
         ctx.font = '12px sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText('连通后自动绘制实时 Ping 延迟曲线', cssW / 2, cssH / 2 + 4);
@@ -2293,8 +2311,8 @@ stun:stun.nextcloud.com:443</textarea>
       // 渐变面积填充
       if (pts.length > 1) {
         const grad = ctx.createLinearGradient(0, padTop, 0, cssH - padBottom);
-        grad.addColorStop(0, 'rgba(56, 189, 248, 0.34)');
-        grad.addColorStop(1, 'rgba(56, 189, 248, 0.01)');
+        grad.addColorStop(0, 'rgba(2, 132, 199, 0.24)');
+        grad.addColorStop(1, 'rgba(2, 132, 199, 0.01)');
         ctx.beginPath();
         ctx.moveTo(pts[0].x, cssH - padBottom);
         pts.forEach((p) => ctx.lineTo(p.x, p.y));
@@ -2304,10 +2322,10 @@ stun:stun.nextcloud.com:443</textarea>
         ctx.fill();
       }
 
-      // 发光主折线
+      // 主折线
       ctx.beginPath();
       pts.forEach((p, idx) => idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
-      ctx.strokeStyle = '#38bdf8';
+      ctx.strokeStyle = '#0284c7';
       ctx.lineWidth = 2.2;
       ctx.lineJoin = 'round';
       ctx.lineCap = 'round';
@@ -2317,19 +2335,19 @@ stun:stun.nextcloud.com:443</textarea>
       const last = pts[pts.length - 1];
       ctx.beginPath();
       ctx.arc(last.x, last.y, 4, 0, Math.PI * 2);
-      ctx.fillStyle = '#34d399';
+      ctx.fillStyle = '#059669';
       ctx.fill();
       ctx.beginPath();
       ctx.arc(last.x, last.y, 8, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(52, 211, 153, 0.25)';
+      ctx.fillStyle = 'rgba(16, 185, 129, 0.22)';
       ctx.fill();
 
       // 顶部文字标注
-      ctx.fillStyle = '#94a3b8';
+      ctx.fillStyle = '#64748b';
       ctx.font = '11px monospace';
       ctx.textAlign = 'left';
       ctx.fillText(`SCALE ${maxVal.toFixed(0)}ms`, 8, 14);
-      ctx.fillStyle = '#7dd3fc';
+      ctx.fillStyle = '#0284c7';
       ctx.textAlign = 'right';
       ctx.fillText(`NOW ${data[data.length - 1].toFixed(1)}ms`, cssW - 8, 14);
 
@@ -2383,7 +2401,7 @@ stun:stun.nextcloud.com:443</textarea>
         const mbps = (sent * 8) / (sec * 1e6);
         const mbs = sent / (sec * 1024 * 1024);
         state.dc.send(JSON.stringify({ k: 'speed_end', total: sent }));
-        $('speedSummary').innerHTML = `↑ ${mbps.toFixed(2)} <span style="font-size:0.78rem; color:#94a3b8;">Mbps (${mbs.toFixed(2)} MB/s)</span>`;
+        $('speedSummary').innerHTML = `↑ ${mbps.toFixed(2)} <span style="font-size:0.78rem; color:#64748b;">Mbps (${mbs.toFixed(2)} MB/s)</span>`;
         $('speedDetail').textContent = `发送 ${megabytes} MB 完成，耗时 ${sec.toFixed(2)}s（等待对端确认接收速率）`;
         log(`直连测速（发送 ${megabytes}MB）：${mbps.toFixed(2)} Mbps (${mbs.toFixed(2)} MB/s)`, 'ok');
       } catch (err) {
@@ -2417,7 +2435,7 @@ stun:stun.nextcloud.com:443</textarea>
         const mbps = (bytes * 8) / (sec * 1e6);
         const mbs = bytes / (sec * 1024 * 1024);
         $('speedProgress').style.width = '100%';
-        $('speedSummary').innerHTML = `↓ ${mbps.toFixed(2)} <span style="font-size:0.78rem; color:#94a3b8;">Mbps (${mbs.toFixed(2)} MB/s)</span>`;
+        $('speedSummary').innerHTML = `↓ ${mbps.toFixed(2)} <span style="font-size:0.78rem; color:#64748b;">Mbps (${mbs.toFixed(2)} MB/s)</span>`;
         $('speedDetail').textContent = `接收完成 ${formatBytes(bytes)}，耗时 ${sec.toFixed(2)}s`;
         log(`直连测速（接收 ${formatBytes(bytes)}）：${mbps.toFixed(2)} Mbps (${mbs.toFixed(2)} MB/s)`, 'ok');
         state.dc && state.dc.readyState === 'open' && state.dc.send(JSON.stringify({
